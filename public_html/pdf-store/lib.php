@@ -1,0 +1,293 @@
+<?php
+// Digifox PDF Store: shared code for api.php, download.php and webhook.php.
+// Opening this file in a browser does nothing.
+//
+// Nothing secret is in this folder or in the repository. On the server, in the hosting
+// account's home folder (outside public_html):
+//   ~/.digifox-razorpay       line 1: Razorpay Key ID, line 2: Key Secret, line 3 (optional): webhook secret
+//                             (written by the "Publish website" GitHub Action from repository secrets)
+//   ~/.digifox-smtp-password  the info@ mailbox password (already used by the quiz)
+//   ~/.digifox-store-secret   random key that signs download links (created automatically)
+//   ~/pdf-store-files/        the PDF files to sell (upload them with hPanel File Manager)
+//   ~/pdf-store-orders/       a record of each paid order and each free-sample request (created automatically)
+if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_code(404); exit; }
+
+/* ------------------------------------------------------------------
+ * THE CATALOGUE. Prices here are what customers are charged; the page
+ * reads them from here too, so change a price only in this list.
+ * 'file' is the file name inside ~/pdf-store-files/ on the server.
+ * ------------------------------------------------------------------ */
+const PRODUCTS = [
+    'seo-audit'        => ['title' => 'SEO Audit Checklist',            'price' => 49,  'file' => 'seo-audit-checklist.pdf'],
+    'chatgpt-prompts'  => ['title' => 'ChatGPT Prompts for Marketers',  'price' => 39,  'file' => 'chatgpt-prompts-for-marketers.pdf'],
+    'reels-scripts'    => ['title' => 'Reels & Video Script Pack',      'price' => 33,  'file' => 'reels-video-script-pack.pdf'],
+    'meta-ads'         => ['title' => 'Meta Ads Campaign Checklist',    'price' => 29,  'file' => 'meta-ads-campaign-checklist.pdf'],
+    'google-ads'       => ['title' => 'Google Ads Setup Checklist',     'price' => 39,  'file' => 'google-ads-setup-checklist.pdf'],
+    'content-calendar' => ['title' => 'Social Media Content Calendar',  'price' => 29,  'file' => 'social-media-content-calendar.pdf'],
+    'starter-kit'      => ['title' => 'Digital Marketing Starter Kit (all 6 PDFs)', 'price' => 149, 'file' => 'digital-marketing-starter-kit.zip'],
+];
+const SAMPLE_FILE = 'free-sample.pdf';          // sent by "Send me the sample"
+
+const ADMIN_EMAIL   = 'info@digifoxprosolutions.com';   // gets a notice for every sale
+const FROM_EMAIL    = 'info@digifoxprosolutions.com';
+const FROM_NAME     = 'Digifox Pro Solutions';
+const SITE          = 'https://digifoxprosolutions.com';
+const ALLOWED_HOSTS = ['digifoxprosolutions.com', 'www.digifoxprosolutions.com'];
+const LINK_DAYS     = 7;                         // how long a download link works
+const MAX_ATTACH    = 7000000;                   // attach the file to the email when it is smaller than this (bytes)
+
+const SMTP_HOST = 'smtp.hostinger.com';
+const SMTP_PORT = 465;
+const SMTP_USER = 'info@digifoxprosolutions.com';
+
+date_default_timezone_set('Asia/Kolkata');
+
+/* ---------------- Files in the home folder ---------------- */
+
+function home_dir() {
+    foreach ([getenv('HOME') ?: '', dirname(__DIR__, 4)] as $h) {   // .../domains/<site>/public_html/pdf-store → home
+        if ($h !== '' && @is_dir($h) && @is_readable($h . '/.')) return rtrim($h, '/');
+    }
+    return dirname(__DIR__, 4);
+}
+function home_file($name) {
+    $f = home_dir() . '/' . $name;
+    return @is_readable($f) ? trim((string)@file_get_contents($f)) : null;
+}
+function razorpay_keys() {
+    $raw = home_file('.digifox-razorpay');
+    if ($raw === null) return null;
+    $l = array_map('trim', preg_split('/\R/', $raw));
+    if (($l[0] ?? '') === '' || ($l[1] ?? '') === '') return null;
+    return ['id' => $l[0], 'secret' => $l[1], 'webhook' => $l[2] ?? ''];
+}
+function store_secret() {
+    $f = home_dir() . '/.digifox-store-secret';
+    $s = @is_readable($f) ? trim((string)file_get_contents($f)) : '';
+    if (strlen($s) < 32) {
+        $s = bin2hex(random_bytes(32));
+        $old = umask(077);
+        file_put_contents($f, $s, LOCK_EX);
+        umask($old);
+    }
+    return $s;
+}
+function product_path($file) {
+    return home_dir() . '/pdf-store-files/' . basename($file);
+}
+function orders_dir() {
+    $d = home_dir() . '/pdf-store-orders';
+    if (!is_dir($d)) { @mkdir($d, 0700, true); }
+    return $d;
+}
+// One JSON file per order: what was bought, by whom, and whether the email went out.
+function order_record($orderId, $merge = null) {
+    $f = orders_dir() . '/' . preg_replace('/[^A-Za-z0-9_]/', '', $orderId) . '.json';
+    $rec = @is_readable($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : [];
+    if ($merge !== null) {
+        $rec = array_merge($rec, $merge);
+        file_put_contents($f, json_encode($rec, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
+    }
+    return $rec;
+}
+
+/* ---------------- Small helpers ---------------- */
+
+function json_out($data, $code = 200) {
+    http_response_code($code);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+function clean($v, $max) {
+    $v = preg_replace('/[\x00-\x1F\x7F]+/u', ' ', (string)$v);
+    return mb_substr(trim((string)$v), 0, $max, 'UTF-8');
+}
+function enc($s) { return '=?UTF-8?B?' . base64_encode($s) . '?='; }
+function b64url($s) { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
+function from_own_site() {
+    $src = $_SERVER['HTTP_ORIGIN'] ?? ($_SERVER['HTTP_REFERER'] ?? '');
+    return in_array(strtolower((string)parse_url($src, PHP_URL_HOST)), ALLOWED_HOSTS, true);
+}
+
+/* ---------------- Download links ---------------- */
+
+// A link is "<order>.<product>.<expiry>.<signature>"; it works until the expiry for that one product.
+function make_token($orderId, $productId, $days = LINK_DAYS) {
+    $payload = $orderId . '.' . $productId . '.' . (time() + $days * 86400);
+    return $payload . '.' . b64url(hash_hmac('sha256', $payload, store_secret(), true));
+}
+function read_token($t) {
+    $p = explode('.', (string)$t);
+    if (count($p) !== 4) return null;
+    [$orderId, $productId, $exp, $sig] = $p;
+    $good = b64url(hash_hmac('sha256', "$orderId.$productId.$exp", store_secret(), true));
+    if (!hash_equals($good, $sig) || !isset(PRODUCTS[$productId]) || (int)$exp < time()) return null;
+    return ['order' => $orderId, 'product' => $productId, 'exp' => (int)$exp];
+}
+function download_url($token) { return SITE . '/pdf-store/download.php?t=' . rawurlencode($token); }
+
+/* ---------------- Razorpay ---------------- */
+
+function razorpay($method, $path, $body = null) {
+    $k = razorpay_keys();
+    if (!$k) return null;
+    $ch = curl_init('https://api.razorpay.com/v1/' . $path);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_USERPWD        => $k['id'] . ':' . $k['secret'],
+        CURLOPT_CUSTOMREQUEST  => $method,
+        CURLOPT_TIMEOUT        => 25,
+        CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+    ]);
+    if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body));
+    $res  = curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    $data = json_decode((string)$res, true);
+    if ($code < 200 || $code >= 300 || !is_array($data)) {
+        error_log("digifox pdf-store: Razorpay $method $path -> $code " . substr((string)$res, 0, 300));
+        return null;
+    }
+    return $data;
+}
+
+/* ---------------- Email (Hostinger SMTP, same as the quiz) ---------------- */
+
+function smtp_send($to, $replyTo, $subject, $extraHeaders, $body, $password) {
+    $fp = @stream_socket_client('ssl://' . SMTP_HOST . ':' . SMTP_PORT, $errno, $errstr, 20);
+    if (!$fp) { error_log("digifox pdf-store: SMTP connect failed: $errstr"); return false; }
+    stream_set_timeout($fp, 60);
+    $read = function () use ($fp) {
+        $resp = '';
+        while (($line = fgets($fp, 1024)) !== false) {
+            $resp .= $line;
+            if (strlen($line) < 4 || $line[3] === ' ') break;
+        }
+        return $resp;
+    };
+    $cmd = function ($line, $expect, $label = null) use ($fp, $read) {
+        if ($line !== null) fwrite($fp, $line . "\r\n");
+        $resp = $read();
+        if ((int)substr($resp, 0, 3) !== $expect) {
+            error_log('digifox pdf-store: SMTP ' . ($label ?? $line ?? 'reply') . ' -> ' . trim($resp));
+            return false;
+        }
+        return true;
+    };
+    $domain = substr(strrchr(FROM_EMAIL, '@'), 1);
+    $ok = $cmd(null, 220, 'greeting')
+       && $cmd('EHLO ' . $domain, 250)
+       && $cmd('AUTH LOGIN', 334)
+       && $cmd(base64_encode(SMTP_USER), 334, 'login (user)')
+       && $cmd(base64_encode($password), 235, 'login (password)')
+       && $cmd('MAIL FROM:<' . FROM_EMAIL . '>', 250)
+       && $cmd('RCPT TO:<' . $to . '>', 250)
+       && $cmd('DATA', 354);
+    if ($ok) {
+        $msg = 'Date: ' . date('r') . "\r\n"
+             . 'Message-ID: <' . bin2hex(random_bytes(16)) . '@' . $domain . ">\r\n"
+             . 'From: ' . enc(FROM_NAME) . ' <' . FROM_EMAIL . ">\r\n"
+             . "To: <$to>\r\n"
+             . "Reply-To: <$replyTo>\r\n"
+             . "Subject: $subject\r\n"
+             . $extraHeaders . "\r\n\r\n"
+             . $body;
+        $msg = preg_replace('/(?<!\r)\n/', "\r\n", $msg);
+        $msg = preg_replace('/^\./m', '..', $msg);
+        fwrite($fp, rtrim($msg, "\r\n") . "\r\n.\r\n");
+        $ok = $cmd(null, 250, 'end of message');
+    }
+    @fwrite($fp, "QUIT\r\n");
+    fclose($fp);
+    return $ok;
+}
+function send_mail($to, $replyTo, $subject, $extraHeaders, $body) {
+    $subject = enc($subject);
+    $password = home_file('.digifox-smtp-password');
+    if ($password) return smtp_send($to, $replyTo, $subject, $extraHeaders, $body, $password);
+    error_log('digifox pdf-store: SMTP password file not found, sending with mail() (likely to be marked as spam)');
+    $headers = 'From: ' . enc(FROM_NAME) . ' <' . FROM_EMAIL . ">\r\nReply-To: $replyTo\r\n" . $extraHeaders;
+    return mail($to, $subject, $body, $headers, '-f' . FROM_EMAIL);
+}
+// Plain text, with the file attached when $path is given.
+function send_text($to, $subject, $text, $path = null, $replyTo = FROM_EMAIL) {
+    $text = str_replace(["\r\n", "\n"], ["\n", "\r\n"], $text);
+    if ($path === null) {
+        return send_mail($to, $replyTo, $subject,
+            "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64",
+            chunk_split(base64_encode($text)));
+    }
+    $name = basename($path);
+    $mime = substr($name, -4) === '.zip' ? 'application/zip' : 'application/pdf';
+    $b = 'dfs_' . bin2hex(random_bytes(12));
+    $body = "--$b\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+          . chunk_split(base64_encode($text))
+          . "--$b\r\nContent-Type: $mime; name=\"$name\"\r\nContent-Transfer-Encoding: base64\r\n"
+          . "Content-Disposition: attachment; filename=\"$name\"\r\n\r\n"
+          . chunk_split(base64_encode((string)file_get_contents($path)))
+          . "--$b--\r\n";
+    return send_mail($to, $replyTo, $subject, "MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"$b\"", $body);
+}
+
+// The customer's "here is your PDF" email: always the download link, plus the file when it is small enough.
+function email_purchase($rec) {
+    $p     = PRODUCTS[$rec['product']];
+    $token = make_token($rec['order_id'], $rec['product']);
+    $path  = product_path($p['file']);
+    $attach = (@is_file($path) && filesize($path) <= MAX_ATTACH) ? $path : null;
+    $until = date('d M Y', time() + LINK_DAYS * 86400);
+    $name  = $rec['name'] !== '' ? $rec['name'] : 'there';
+    $text = "Hello {$name},\n\n"
+          . "Thank you for buying \"{$p['title']}\" from Digifox Pro Solutions.\n\n"
+          . ($attach ? "Your file is attached to this email. You can also download it here until $until:\n"
+                     : "Download your file here (the link works until $until):\n")
+          . download_url($token) . "\n\n"
+          . "Order: {$rec['order_id']}\nPayment: {$rec['payment_id']}\nAmount paid: Rs. {$rec['amount']}\n\n"
+          . "The file is for your personal use only. If you have any problem, just reply to this email or message us on WhatsApp: +91 62824 15200.\n\n"
+          . "Want to learn more? Join our free live demo class every Sunday, 5:00 PM to 6:00 PM.\n\n"
+          . "Best regards,\nTeam Digifox Pro Solutions\n" . SITE . "/\n";
+    return send_text($rec['email'], 'Your PDF: ' . $p['title'], $text, $attach);
+}
+
+function email_admin_sale($rec) {
+    $p = PRODUCTS[$rec['product']];
+    $text = "New PDF Store sale.\n\n"
+          . "Product: {$p['title']}\nAmount: Rs. {$rec['amount']}\n"
+          . "Name: {$rec['name']}\nEmail: {$rec['email']}\nPhone: {$rec['phone']}\n"
+          . "Order: {$rec['order_id']}\nPayment: {$rec['payment_id']}\n"
+          . 'Time: ' . date('d M Y, h:i A') . " IST\n";
+    return send_text(ADMIN_EMAIL, "PDF Store sale: {$p['title']} (Rs. {$rec['amount']})", $text, null, $rec['email'] ?: FROM_EMAIL);
+}
+
+// Marks a Razorpay order as paid (once): records it, notifies info@, and emails the customer if they asked.
+// Called from api.php (after the checkout) and webhook.php (in case the customer closed the page).
+function complete_order($order, $paymentId, $forceEmail = false) {
+    $productId = (string)($order['notes']['product'] ?? '');
+    if (!isset(PRODUCTS[$productId])) return null;
+    if ((int)$order['amount'] !== PRODUCTS[$productId]['price'] * 100) {
+        error_log('digifox pdf-store: amount mismatch for order ' . $order['id']);
+        return null;
+    }
+    $rec = order_record($order['id']);
+    $first = empty($rec['paid_at']);
+    if ($first) {
+        $rec = order_record($order['id'], [
+            'order_id'   => $order['id'],
+            'payment_id' => $paymentId,
+            'product'    => $productId,
+            'amount'     => PRODUCTS[$productId]['price'],
+            'name'       => (string)($order['notes']['name'] ?? ''),
+            'email'      => (string)($order['notes']['email'] ?? ''),
+            'phone'      => (string)($order['notes']['phone'] ?? ''),
+            'wants_email'=> ($order['notes']['send_email'] ?? '') === 'yes',
+            'paid_at'    => date('c'),
+        ]);
+        email_admin_sale($rec);
+    }
+    if (($rec['wants_email'] || $forceEmail) && empty($rec['emailed_at']) && filter_var($rec['email'], FILTER_VALIDATE_EMAIL)) {
+        if (email_purchase($rec)) $rec = order_record($order['id'], ['emailed_at' => date('c')]);
+    }
+    return $rec;
+}
