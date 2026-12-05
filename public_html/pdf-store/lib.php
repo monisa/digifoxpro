@@ -18,17 +18,17 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_co
  * 'file' is the file name inside ~/pdf-store-files/ on the server.
  * ------------------------------------------------------------------ */
 const PRODUCTS = [
-    'seo-audit'           => ['title' => 'The SEO Audit Workbook',                          'price' => 49, 'file' => 'seo-audit-workbook.pdf'],
-    'claude-prompts'      => ['title' => 'AI Prompt Vault: 100 Claude Prompts',             'price' => 39, 'file' => 'ai-prompt-vault-100-claude-prompts.pdf'],
-    'interview-guide'     => ['title' => 'Digital Marketing Interview Preparation Guide',  'price' => 49, 'file' => 'interview-preparation-guide.pdf'],
-    'geo-aeo'             => ['title' => 'The GEO & AEO Playbook',                          'price' => 49, 'file' => 'geo-aeo-playbook.pdf'],
-    'formula-book'        => ['title' => 'Performance Marketing Formula Book',              'price' => 39, 'file' => 'performance-marketing-formula-book.pdf'],
-    'ai-seo-prompts'      => ['title' => 'AI SEO Master Prompt Kit',                        'price' => 39, 'file' => 'ai-seo-master-prompt-kit.pdf'],
-    'competitor-workbook' => ['title' => 'Competitor Research & Analysis Master Workbook', 'price' => 39, 'file' => 'competitor-research-workbook.pdf'],
-    'seo-terms'           => ['title' => '50 Advanced SEO Terms',                           'price' => 29, 'file' => '50-advanced-seo-terms.pdf'],
-    'tool-vault'          => ['title' => "The Digital Marketer's Tool Vault",               'price' => 29, 'file' => 'digital-marketers-tool-vault.pdf'],
+    'formula-book'        => ['title' => 'Performance Marketing Formula Book',              'price' => 59,  'file' => 'performance-marketing-formula-book.pdf'],
+    'geo-aeo'             => ['title' => 'DigiFox GEO & AEO Playbook',                      'price' => 29,  'file' => 'geo-aeo-playbook.pdf'],
+    'seo-audit'           => ['title' => 'DigiFox SEO Audit Workbook',                      'price' => 49,  'file' => 'seo-audit-workbook.pdf'],
+    'competitor-workbook' => ['title' => 'Competitor Research & Analysis Master Workbook', 'price' => 49,  'file' => 'competitor-research-workbook.pdf'],
+    'interview-guide'     => ['title' => 'Digital Marketing Interview Preparation Guide',  'price' => 29,  'file' => 'interview-preparation-guide.pdf'],
+    'tool-vault'          => ['title' => "The Digital Marketer's Tool Vault",               'price' => 59,  'file' => 'digital-marketers-tool-vault.pdf'],
+    'claude-prompts'      => ['title' => "Digital Marketer's AI Prompt Vault",              'price' => 49,  'file' => 'ai-prompt-vault-100-claude-prompts.pdf'],
+    'ai-seo-prompts'      => ['title' => 'AI SEO Master Prompt Kit',                        'price' => 49,  'file' => 'ai-seo-master-prompt-kit.pdf'],
+    'seo-terms'           => ['title' => '50 Advanced SEO Terms',                           'price' => 29,  'file' => '50-advanced-seo-terms.pdf'],
     // The bundle is built automatically as a ZIP of all the PDFs above (see product_file()).
-    'starter-kit'         => ['title' => 'Digifox Complete PDF Bundle (all 9 PDFs)',        'price' => 149, 'file' => 'digifox-complete-pdf-bundle.zip', 'bundle' => true],
+    'starter-kit'         => ['title' => 'Digital Marketing Starter Kit (all 9 PDFs)',     'price' => 199, 'file' => 'digifox-complete-pdf-bundle.zip', 'bundle' => true],
 ];
 
 const ADMIN_EMAIL   = 'info@digifoxprosolutions.com';   // gets a notice for every sale
