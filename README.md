@@ -50,6 +50,9 @@ https://digifoxprosolutions.com/pdf-store/ in ads (add UTM tags, e.g. `?utm_sour
   the server checks Razorpay's signature → Download button + "Send to my email".
   info@ gets an email for every sale. Each paid order is saved as `~/pdf-store-orders/<order id>.json`;
   free-sample emails are listed in `~/pdf-store-orders/free-sample-requests.csv`.
+- **Saving the Razorpay keys without GitHub:** open https://digifoxprosolutions.com/pdf-store/setup.php,
+  click "Email me a setup code" (it goes to info@), then enter the code with the Key ID and Key Secret. The keys
+  are checked with Razorpay and saved to `~/.digifox-razorpay`. Use it again later to switch to the live keys.
 - **Webhook (recommended):** Razorpay Dashboard → Webhooks → URL
   `https://digifoxprosolutions.com/pdf-store/webhook.php`, event `order.paid`, secret = `RAZORPAY_WEBHOOK_SECRET`.
   It records the sale and sends the email even if the buyer closes the page right after paying.
