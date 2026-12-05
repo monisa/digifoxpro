@@ -42,7 +42,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     if (!from_own_site()) { http_response_code(403); exit('Forbidden'); }
     $a = (string)($_POST['a'] ?? '');
     // Actions on the unlocked page also need this browser's form token.
-    if (in_array($a, ['keys', 'upload', 'lock'], true) && (!unlocked() || !hash_equals($_SESSION['csrf'] ?? '', (string)($_POST['t'] ?? '')))) {
+    if (in_array($a, ['keys', 'upload', 'capi', 'lock'], true) && (!unlocked() || !hash_equals($_SESSION['csrf'] ?? '', (string)($_POST['t'] ?? '')))) {
         $a = ''; $err[] = 'This page is locked. Please unlock it again with a new code.';
     }
 
@@ -132,6 +132,38 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         }
     }
 
+    if ($a === 'capi') {
+        $token = trim((string)($_POST['capi_token'] ?? ''));
+        $test  = strtoupper(trim((string)($_POST['capi_test'] ?? '')));
+        $old   = meta_capi_settings();
+        if ($token === '' && $old) $token = $old['token'];   // keep the saved token when only the test code changes
+        if (!empty($_POST['capi_off'])) {
+            @unlink(home_dir() . '/.digifox-meta-capi');
+            $msg[] = 'Conversions API switched off. Purchases are now tracked by the browser pixel only.';
+        } elseif ($token === '' || preg_match('/\s/', $token)) {
+            $err[] = 'Please paste the Conversions API access token (no spaces).';
+        } elseif ($test !== '' && !preg_match('/^TEST\w+$/', $test)) {
+            $err[] = 'The test event code looks like TEST12345 (from Events Manager → Test events). Leave it empty for real use.';
+        } else {
+            [$http, $res] = meta_graph('GET', META_PIXEL_ID, ['fields' => 'id,name', 'access_token' => $token]);
+            if ($http !== 200 || ($res['id'] ?? '') !== META_PIXEL_ID) {
+                $err[] = 'Meta did not accept this token for pixel ' . META_PIXEL_ID . ': ' . rtrim($res['error']['message'] ?? "HTTP $http", '.') . '. Generate it in Events Manager → this pixel → Settings → Conversions API.';
+            } else {
+                $f = home_dir() . '/.digifox-meta-capi';
+                $o = umask(077);
+                $ok = file_put_contents($f . '.tmp', "$token\n$test\n", LOCK_EX) !== false && rename($f . '.tmp', $f);
+                umask($o);
+                if ($ok) {
+                    @chmod($f, 0600);
+                    $msg[] = 'Conversions API on for pixel "' . ($res['name'] ?? META_PIXEL_ID) . '".'
+                           . ($test !== '' ? " Test code $test is active: purchases show under Test events and do NOT count for your ads. Remove it when you have checked." : ' Purchases are now also sent from the server.');
+                } else {
+                    $err[] = 'Could not save the token on the server. Please tell your developer.';
+                }
+            }
+        }
+    }
+
     if ($a === 'upload') {
         $dir = home_dir() . '/pdf-store-files';
         if (!is_dir($dir)) @mkdir($dir, 0700, true);
@@ -168,6 +200,8 @@ foreach (PRODUCTS as $pid => $p) {
     if ($files[$pid]) $have++;
 }
 $open = unlocked();
+$capi = meta_capi_settings();
+$capiNow = $capi ? ('on' . ($capi['test'] !== '' ? ' (TEST code ' . $capi['test'] . ' active: not counted for ads)' : '')) : 'off';
 ?><!doctype html>
 <html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>PDF Store setup</title>
@@ -186,7 +220,7 @@ button.ln{background:none;color:#c2691a;font-weight:500;margin-top:8px}
 </style></head><body><div class="b">
 <h1>PDF Store setup</h1>
 <p class="mut">Save the Razorpay keys and upload the PDFs. Only someone with access to <?= h(mask_email(ADMIN_EMAIL)) ?> can unlock this page.</p>
-<div class="st">Payments: <?= h($now) ?><br>PDFs on the server: <?= $have ?> of <?= $single ?><?= $have === $single ? ' (bundle ready)' : '' ?></div>
+<div class="st">Payments: <?= h($now) ?><br>PDFs on the server: <?= $have ?> of <?= $single ?><?= $have === $single ? ' (bundle ready)' : '' ?><br>Meta Conversions API: <?= h($capiNow) ?></div>
 <?php foreach ($msg as $m): ?><div class="ok"><?= h($m) ?></div><?php endforeach; ?>
 <?php foreach ($err as $m): ?><div class="er"><?= h($m) ?></div><?php endforeach; ?>
 
@@ -220,6 +254,15 @@ button.ln{background:none;color:#c2691a;font-weight:500;margin-top:8px}
     <input type="file" name="f_<?= h($pid) ?>" accept="application/pdf,.pdf" aria-label="PDF for <?= h($p['title']) ?>"></div>
   <?php endforeach; ?>
   <button type="submit">Upload the chosen PDFs</button></form>
+
+  <h2>3. Meta Conversions API</h2>
+  <form method="post" autocomplete="off"><input type="hidden" name="a" value="capi"><input type="hidden" name="t" value="<?= h($_SESSION['csrf']) ?>">
+  <p class="mut">Sends each purchase to Meta from the server too, so sales are counted even with ad blockers. Get the token in Events Manager → pixel <?= h(META_PIXEL_ID) ?> → Settings → Conversions API → Generate access token.<?= $capi ? ' Leave the token empty to keep the saved one.' : '' ?></p>
+  <label for="capi_token">Access token</label><input id="capi_token" name="capi_token" type="password" <?= $capi ? '' : 'required' ?>>
+  <label for="capi_test">Test event code (optional, only while testing)</label><input id="capi_test" name="capi_test" placeholder="TEST12345" value="<?= h($capi['test'] ?? '') ?>">
+  <button type="submit">Check and save</button>
+  <?php if ($capi): ?><button class="ln" type="submit" name="capi_off" value="1" formnovalidate>Switch the Conversions API off</button><?php endif; ?>
+  </form>
 
   <form method="post"><input type="hidden" name="a" value="lock"><input type="hidden" name="t" value="<?= h($_SESSION['csrf']) ?>"><button class="ln" type="submit">Lock this page now</button></form>
   <p style="margin-top:14px"><a href="./">Open the PDF Store</a></p>

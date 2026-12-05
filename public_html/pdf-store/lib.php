@@ -8,6 +8,7 @@
 //                             (written by the "Publish website" GitHub Action from repository secrets)
 //   ~/.digifox-smtp-password  the info@ mailbox password (already used by the quiz)
 //   ~/.digifox-store-secret   random key that signs download links (created automatically)
+//   ~/.digifox-meta-capi      Meta Conversions API token (+ optional test event code), saved on setup.php
 //   ~/pdf-store-files/        the PDF files to sell (upload them on setup.php, or with hPanel File Manager)
 //   ~/pdf-store-orders/       a record of each paid order (created automatically)
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_code(404); exit; }
@@ -38,6 +39,11 @@ const SITE          = 'https://digifoxprosolutions.com';
 const ALLOWED_HOSTS = ['digifoxprosolutions.com', 'www.digifoxprosolutions.com'];
 const LINK_DAYS     = 7;                         // how long a download link works
 const MAX_ATTACH    = 7000000;                   // attach the file to the email when it is smaller than this (bytes)
+
+// Meta Conversions API: purchases are also sent from the server (deduplicated with the browser pixel).
+// The access token is saved on setup.php into ~/.digifox-meta-capi (line 1 token, line 2 optional test event code).
+const META_PIXEL_ID = '2137139433844948';
+const GRAPH_VERSION = 'v26.0';   // released July 2026; update when Meta retires it
 
 const SMTP_HOST = 'smtp.hostinger.com';
 const SMTP_PORT = 465;
@@ -208,6 +214,65 @@ function razorpay($method, $path, $body = null) {
     return $data;
 }
 
+/* ---------------- Meta Conversions API ---------------- */
+
+function meta_capi_settings() {
+    $raw = home_file('.digifox-meta-capi');
+    if (!$raw) return null;
+    $l = array_map('trim', preg_split('/\R/', $raw));
+    return $l[0] !== '' ? ['token' => $l[0], 'test' => $l[1] ?? ''] : null;
+}
+function meta_graph($method, $path, $params) {
+    $url = 'https://graph.facebook.com/' . GRAPH_VERSION . '/' . $path;
+    $ch = curl_init($method === 'GET' ? $url . '?' . http_build_query($params) : $url);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20]);
+    if ($method === 'POST') curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($params));
+    $res = curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    return [$code, json_decode((string)$res, true) ?: []];
+}
+function sha($v) { return hash('sha256', $v); }
+// The Purchase event for a paid order. event_id matches the browser pixel's eventID, so Meta counts the sale once.
+function meta_purchase_event($rec) {
+    $p = PRODUCTS[$rec['product']];
+    $user = ['country' => [sha('in')]];
+    $email = strtolower(trim($rec['email'] ?? ''));
+    if ($email !== '') $user['em'] = [sha($email)];
+    $ph = preg_replace('/\D/', '', $rec['phone'] ?? '');
+    if (strlen($ph) === 11 && $ph[0] === '0') $ph = substr($ph, 1);
+    if (strlen($ph) === 10) $ph = '91' . $ph;
+    if ($ph !== '') $user['ph'] = [sha($ph)];
+    $parts = preg_split('/\s+/', mb_strtolower(trim($rec['name'] ?? ''), 'UTF-8'), -1, PREG_SPLIT_NO_EMPTY);
+    if ($parts) { $user['fn'] = [sha($parts[0])]; if (count($parts) > 1) $user['ln'] = [sha(end($parts))]; }
+    foreach (['client_ip' => 'client_ip_address', 'user_agent' => 'client_user_agent', 'fbp' => 'fbp', 'fbc' => 'fbc'] as $k => $m) {
+        if (!empty($rec[$k])) $user[$m] = $rec[$k];
+    }
+    return [
+        'event_name'       => 'Purchase',
+        'event_time'       => strtotime($rec['paid_at'] ?? 'now') ?: time(),
+        'event_id'         => 'purchase-' . $rec['order_id'],
+        'action_source'    => 'website',
+        'event_source_url' => SITE . '/pdf-store/',
+        'user_data'        => $user,
+        'custom_data'      => ['currency' => 'INR', 'value' => (float)$rec['amount'], 'content_ids' => [$rec['product']],
+                               'content_name' => $p['title'], 'content_type' => 'product', 'order_id' => $rec['order_id']],
+    ];
+}
+// Sends the Purchase once per order. Skipped when not set up or when the buyer declined cookies.
+function meta_send_purchase($rec) {
+    if (!empty($rec['capi_at']) || ($rec['consent'] ?? '') === 'denied') return $rec;
+    $cfg = meta_capi_settings();
+    if (!$cfg) return $rec;
+    $params = ['data' => json_encode([meta_purchase_event($rec)]), 'access_token' => $cfg['token']];
+    if ($cfg['test'] !== '') $params['test_event_code'] = $cfg['test'];
+    [$code, $res] = meta_graph('POST', META_PIXEL_ID . '/events', $params);
+    if ($code === 200 && !empty($res['events_received'])) return order_record($rec['order_id'], ['capi_at' => date('c'), 'capi_error' => null]);
+    $msg = $res['error']['message'] ?? "HTTP $code";
+    error_log('digifox pdf-store: Conversions API -> ' . substr($msg, 0, 200));
+    return order_record($rec['order_id'], ['capi_error' => substr($msg, 0, 200)]);
+}
+
 /* ---------------- Email (Hostinger SMTP, same as the quiz) ---------------- */
 
 function smtp_send($to, $replyTo, $subject, $extraHeaders, $body, $password) {
@@ -348,6 +413,7 @@ function complete_order($order, $paymentId, $forceEmail = false) {
         ]);
         email_admin_sale($rec);
     }
+    $rec = meta_send_purchase($rec);
     if (($rec['wants_email'] || $forceEmail) && empty($rec['emailed_at']) && filter_var($rec['email'], FILTER_VALIDATE_EMAIL)) {
         if (email_purchase($rec)) $rec = order_record($order['id'], ['emailed_at' => date('c')]);
     }

@@ -181,8 +181,10 @@ nav .btn{white-space:nowrap}@media(max-width:520px){.stk{height:280px;max-width:
   var catalog = null, current = null, token = null, payments = true;
 
   function rupees(n) { return '₹' + n; }
+  function consentNow() { try { return localStorage.getItem('dfp_consent') === 'denied' ? 'denied' : 'granted'; } catch (e) { return window.dfpConsent === 'denied' ? 'denied' : 'granted'; } }
   function track(ev, p) {
-    try { window.fbq && fbq('track', ev, { value: p.price, currency: 'INR', content_ids: [p.id], content_name: p.title, content_type: 'product' }); } catch (e) {}
+    // eventID matches the server's Conversions API event, so Meta counts each purchase once.
+    try { window.fbq && fbq('track', ev, { value: p.price, currency: 'INR', content_ids: [p.id], content_name: p.title, content_type: 'product' }, p.tx ? { eventID: 'purchase-' + p.tx } : undefined); } catch (e) {}
     try { window.gtag && gtag('event', ev === 'Purchase' ? 'purchase' : 'begin_checkout', { currency: 'INR', value: p.price, transaction_id: p.tx, items: [{ item_id: p.id, item_name: p.title, price: p.price, quantity: 1 }] }); } catch (e) {}
   }
   function post(body) {
@@ -245,7 +247,7 @@ nav .btn{white-space:nowrap}@media(max-width:520px){.stk{height:280px;max-width:
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Please enter a valid email.'; return; }
     if (!/^\+?[0-9 \-]{7,20}$/.test(phone)) { err.textContent = 'Please enter a valid phone number.'; return; }
     busy(true, 'Please wait…');
-    Promise.all([post({ a: 'order', product: current.id, name: name, email: email, phone: phone, send_email: $('cm').checked }), loadRazorpay().catch(function () {})])
+    Promise.all([post({ a: 'order', product: current.id, name: name, email: email, phone: phone, send_email: $('cm').checked, consent: consentNow() }), loadRazorpay().catch(function () {})])
       .then(function (r) {
         var o = r[0];
         if (!o.ok) { busy(false); err.textContent = o.error || 'Could not start the payment. Please try again.'; return; }
