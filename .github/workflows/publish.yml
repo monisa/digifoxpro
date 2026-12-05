@@ -122,12 +122,28 @@ jobs:
           printf '%s' "$MAIL_PASSWORD" | $RUN "$SSH_USER@$SSH_HOST" "umask 077 && cat > .digifox-smtp-password.tmp && mv .digifox-smtp-password.tmp .digifox-smtp-password && chmod 600 .digifox-smtp-password"
           echo "Saved the quiz mail password in ~/.digifox-smtp-password."
 
+      # The PDF Store (pdf-store/) takes payments through Razorpay. Its keys come from the repository
+      # secrets RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and (optional) RAZORPAY_WEBHOOK_SECRET and are written to
+      # ~/.digifox-razorpay on the server (outside public_html). Without them the store page shows prices
+      # but says online payment is being set up.
+      - name: Save the PDF Store payment keys on the server
+        shell: bash
+        env:
+          RZP_ID: ${{ secrets.RAZORPAY_KEY_ID }}
+          RZP_SECRET: ${{ secrets.RAZORPAY_KEY_SECRET }}
+          RZP_WEBHOOK: ${{ secrets.RAZORPAY_WEBHOOK_SECRET }}
+        run: |
+          if [ -z "$RZP_ID" ] || [ -z "$RZP_SECRET" ]; then echo "RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET are not set; the PDF Store cannot take payments yet."; exit 0; fi
+          if [ -f ~/.ssh/id_deploy ]; then RUN="ssh -i $HOME/.ssh/id_deploy -p $SSH_PORT"; else RUN="sshpass -e ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no -p $SSH_PORT"; fi
+          printf '%s\n%s\n%s\n' "$RZP_ID" "$RZP_SECRET" "$RZP_WEBHOOK" | $RUN "$SSH_USER@$SSH_HOST" "umask 077 && cat > .digifox-razorpay.tmp && mv .digifox-razorpay.tmp .digifox-razorpay && chmod 600 .digifox-razorpay && mkdir -p pdf-store-files"
+          case "$RZP_ID" in rzp_test_*) echo "Saved Razorpay TEST keys (no real money is charged).";; *) echo "Saved Razorpay LIVE keys.";; esac
+
       - name: Check the live pages
         shell: bash
         run: |
           sleep 3
           ok=1
-          for p in "" our-services/ quiz/; do
+          for p in "" our-services/ quiz/ pdf-store/; do
             html=$(curl -fsS "https://digifoxprosolutions.com/$p?check=$GITHUB_RUN_ID")
             for tag in "G-JCKWC42TF9" "2137139433844948" "w8uxl1npqn"; do
               if grep -q "$tag" <<<"$html"; then echo "OK   /$p has $tag"; else echo "MISS /$p has no $tag"; ok=0; fi
