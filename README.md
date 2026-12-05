@@ -43,18 +43,17 @@ An ads-only landing page: not in the site menu and marked `noindex`. Share
 https://digifoxprosolutions.com/pdf-store/ in ads (add UTM tags, e.g. `?utm_source=meta&utm_campaign=pdf`).
 - **Products and prices** are in `public_html/pdf-store/lib.php` (`PRODUCTS`). The page reads its prices from
   there, and the customer is charged exactly that price, so change prices only there.
-- **The files** go in `~/pdf-store-files/` on the server (hPanel → File Manager, one level *above*
-  `public_html`), named as in `PRODUCTS` (plus `free-sample.pdf` for the free sample). They are not
-  public: buyers get a signed download link that works for 7 days.
+- **The files:** upload them on `https://digifoxprosolutions.com/pdf-store/setup.php` (section 2) after unlocking it
+  with the emailed code. They are saved in `~/pdf-store-files/` under the names in `PRODUCTS`, outside `public_html`
+  (never commit them: this repository is public). The bundle ZIP is built automatically from the single PDFs.
+  Buyers get a signed download link that works for 7 days.
 - **Flow:** Buy → name/email/phone (+ "Email me the PDF too") → Razorpay popup (UPI, cards, net banking) →
   the server checks Razorpay's signature → Download button + "Send to my email".
-  info@ gets an email for every sale. Each paid order is saved as `~/pdf-store-orders/<order id>.json`;
-  free-sample emails are listed in `~/pdf-store-orders/free-sample-requests.csv`.
+  info@ gets an email for every sale. Each paid order is saved as `~/pdf-store-orders/<order id>.json`.
 - **Saving the Razorpay keys without GitHub:** open https://digifoxprosolutions.com/pdf-store/setup.php,
-  click "Email me a setup code" (it goes to info@), then enter the code with the Key ID and Key Secret. The keys
-  are checked with Razorpay and saved to `~/.digifox-razorpay`. Use it again later to switch to the live keys.
+  click "Email me a setup code" (it goes to info@) and enter the code to unlock the page for 30 minutes. Then enter the
+  Key ID and Key Secret: they are checked with Razorpay and saved to `~/.digifox-razorpay`. Use it again to switch keys.
 - **Webhook (recommended):** Razorpay Dashboard → Webhooks → URL
   `https://digifoxprosolutions.com/pdf-store/webhook.php`, event `order.paid`, secret = `RAZORPAY_WEBHOOK_SECRET`.
   It records the sale and sends the email even if the buyer closes the page right after paying.
-- Ads tracking: Meta Pixel `InitiateCheckout`, `Purchase` (with value in INR) and `Lead` (free sample);
-  GA4 `begin_checkout`, `purchase` and `generate_lead`.
+- Ads tracking: Meta Pixel `InitiateCheckout` and `Purchase` (with value in INR); GA4 `begin_checkout` and `purchase`.

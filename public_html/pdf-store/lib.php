@@ -8,8 +8,8 @@
 //                             (written by the "Publish website" GitHub Action from repository secrets)
 //   ~/.digifox-smtp-password  the info@ mailbox password (already used by the quiz)
 //   ~/.digifox-store-secret   random key that signs download links (created automatically)
-//   ~/pdf-store-files/        the PDF files to sell (upload them with hPanel File Manager)
-//   ~/pdf-store-orders/       a record of each paid order and each free-sample request (created automatically)
+//   ~/pdf-store-files/        the PDF files to sell (upload them on setup.php, or with hPanel File Manager)
+//   ~/pdf-store-orders/       a record of each paid order (created automatically)
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_code(404); exit; }
 
 /* ------------------------------------------------------------------
@@ -18,15 +18,18 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_co
  * 'file' is the file name inside ~/pdf-store-files/ on the server.
  * ------------------------------------------------------------------ */
 const PRODUCTS = [
-    'seo-audit'        => ['title' => 'SEO Audit Checklist',            'price' => 49,  'file' => 'seo-audit-checklist.pdf'],
-    'chatgpt-prompts'  => ['title' => 'ChatGPT Prompts for Marketers',  'price' => 39,  'file' => 'chatgpt-prompts-for-marketers.pdf'],
-    'reels-scripts'    => ['title' => 'Reels & Video Script Pack',      'price' => 33,  'file' => 'reels-video-script-pack.pdf'],
-    'meta-ads'         => ['title' => 'Meta Ads Campaign Checklist',    'price' => 29,  'file' => 'meta-ads-campaign-checklist.pdf'],
-    'google-ads'       => ['title' => 'Google Ads Setup Checklist',     'price' => 39,  'file' => 'google-ads-setup-checklist.pdf'],
-    'content-calendar' => ['title' => 'Social Media Content Calendar',  'price' => 29,  'file' => 'social-media-content-calendar.pdf'],
-    'starter-kit'      => ['title' => 'Digital Marketing Starter Kit (all 6 PDFs)', 'price' => 149, 'file' => 'digital-marketing-starter-kit.zip'],
+    'seo-audit'           => ['title' => 'The SEO Audit Workbook',                          'price' => 49, 'file' => 'seo-audit-workbook.pdf'],
+    'claude-prompts'      => ['title' => 'AI Prompt Vault: 100 Claude Prompts',             'price' => 39, 'file' => 'ai-prompt-vault-100-claude-prompts.pdf'],
+    'interview-guide'     => ['title' => 'Digital Marketing Interview Preparation Guide',  'price' => 49, 'file' => 'interview-preparation-guide.pdf'],
+    'geo-aeo'             => ['title' => 'The GEO & AEO Playbook',                          'price' => 49, 'file' => 'geo-aeo-playbook.pdf'],
+    'formula-book'        => ['title' => 'Performance Marketing Formula Book',              'price' => 39, 'file' => 'performance-marketing-formula-book.pdf'],
+    'ai-seo-prompts'      => ['title' => 'AI SEO Master Prompt Kit',                        'price' => 39, 'file' => 'ai-seo-master-prompt-kit.pdf'],
+    'competitor-workbook' => ['title' => 'Competitor Research & Analysis Master Workbook', 'price' => 39, 'file' => 'competitor-research-workbook.pdf'],
+    'seo-terms'           => ['title' => '50 Advanced SEO Terms',                           'price' => 29, 'file' => '50-advanced-seo-terms.pdf'],
+    'tool-vault'          => ['title' => "The Digital Marketer's Tool Vault",               'price' => 29, 'file' => 'digital-marketers-tool-vault.pdf'],
+    // The bundle is built automatically as a ZIP of all the PDFs above (see product_file()).
+    'starter-kit'         => ['title' => 'Digifox Complete PDF Bundle (all 9 PDFs)',        'price' => 149, 'file' => 'digifox-complete-pdf-bundle.zip', 'bundle' => true],
 ];
-const SAMPLE_FILE = 'free-sample.pdf';          // sent by "Send me the sample"
 
 const ADMIN_EMAIL   = 'info@digifoxprosolutions.com';   // gets a notice for every sale
 const FROM_EMAIL    = 'info@digifoxprosolutions.com';
@@ -100,6 +103,32 @@ function store_secret() {
 }
 function product_path($file) {
     return home_dir() . '/pdf-store-files/' . basename($file);
+}
+// The file to deliver for a product, or null when it is not on the server yet.
+// The bundle is a ZIP of every single PDF, rebuilt whenever one of them changes.
+function product_file($id) {
+    $p = PRODUCTS[$id] ?? null;
+    if (!$p) return null;
+    if (empty($p['bundle'])) { $f = product_path($p['file']); return is_file($f) ? $f : null; }
+    $parts = []; $stamp = '';
+    foreach (PRODUCTS as $pid => $q) {
+        if (!empty($q['bundle'])) continue;
+        $f = product_path($q['file']);
+        if (!is_file($f)) { error_log("digifox pdf-store: bundle is missing {$q['file']}"); return null; }
+        $parts[] = $f; $stamp .= $q['file'] . filesize($f) . filemtime($f);
+    }
+    $zip = product_path($p['file']);
+    $mark = $zip . '.built';
+    if (is_file($zip) && @file_get_contents($mark) === md5($stamp)) return $zip;
+    if (!class_exists('ZipArchive')) { error_log('digifox pdf-store: ZipArchive is not available to build the bundle'); return null; }
+    $tmp = $zip . '.tmp';
+    @unlink($tmp);
+    $z = new ZipArchive();
+    if ($z->open($tmp, ZipArchive::CREATE) !== true) return null;
+    foreach ($parts as $f) $z->addFile($f, basename($f));
+    if (!$z->close() || !rename($tmp, $zip)) { @unlink($tmp); return null; }
+    file_put_contents($mark, md5($stamp));
+    return $zip;
 }
 function orders_dir() {
     $d = home_dir() . '/pdf-store-orders';
@@ -261,8 +290,8 @@ function send_text($to, $subject, $text, $path = null, $replyTo = FROM_EMAIL) {
 function email_purchase($rec) {
     $p     = PRODUCTS[$rec['product']];
     $token = make_token($rec['order_id'], $rec['product']);
-    $path  = product_path($p['file']);
-    $attach = (@is_file($path) && filesize($path) <= MAX_ATTACH) ? $path : null;
+    $path  = product_file($rec['product']);
+    $attach = ($path && filesize($path) <= MAX_ATTACH) ? $path : null;
     $until = date('d M Y', time() + LINK_DAYS * 86400);
     $name  = $rec['name'] !== '' ? $rec['name'] : 'there';
     $text = "Hello {$name},\n\n"

@@ -19,9 +19,9 @@ if (!$t) fail('This download link is not valid or has expired.', 403);
 $rec = order_record($t['order']);
 if (empty($rec['paid_at']) || ($rec['product'] ?? '') !== $t['product']) fail('We could not find this order.', 404);
 
-$path = product_path(PRODUCTS[$t['product']]['file']);
-if (!is_file($path)) {
-    error_log('digifox pdf-store: missing file ' . $path);
+$path = product_file($t['product']);
+if (!$path) {
+    error_log('digifox pdf-store: file not ready for ' . $t['product']);
     fail('This file is being updated. Please try again in a little while.', 503);
 }
 order_record($t['order'], ['downloads' => (int)($rec['downloads'] ?? 0) + 1, 'last_download' => date('c')]);
