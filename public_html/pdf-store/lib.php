@@ -49,18 +49,27 @@ date_default_timezone_set('Asia/Kolkata');
 function home_dir() {
     static $home = null;
     if ($home !== null) return $home;
-    $cands = array_values(array_unique(array_filter([dirname(__DIR__, 4), rtrim((string)getenv('HOME'), '/'), rtrim((string)($_SERVER['HOME'] ?? ''), '/')])));
+    // Every folder above public_html (nearest first; never public_html itself, which is on the web), then whatever PHP reports as HOME.
+    $cands = [];
+    for ($d = dirname(__DIR__, 2); $d !== '' && $d !== '/' && $d !== '.'; $d = dirname($d)) {
+        $cands[] = $d;
+        if (dirname($d) === $d) break;
+    }
+    foreach ([getenv('HOME'), $_SERVER['HOME'] ?? '', dirname(__DIR__, 4)] as $h) if ((string)$h !== '') $cands[] = rtrim((string)$h, '/');
+    $cands = array_values(array_unique($cands));
     foreach ($cands as $h) {
         foreach (['.digifox-razorpay', '.digifox-smtp-password', '.digifox-store-secret'] as $f) {
             if (@is_file("$h/$f")) return $home = $h;
         }
     }
-    return $home = $cands[0];
+    return $home = dirname(__DIR__, 4);
 }
 // Why payments are off, for the setup check (never shows a key or a path).
 function razorpay_status() {
     $f = home_dir() . '/.digifox-razorpay';
-    if (!@file_exists($f)) return 'key file not found in the home folder';
+    if (!@file_exists($f)) return @is_file(home_dir() . '/.digifox-smtp-password')
+        ? 'key file not found next to .digifox-smtp-password (check the exact name .digifox-razorpay)'
+        : 'key file not found, and .digifox-smtp-password was not found either in any folder above the website';
     if (!@is_readable($f)) return 'key file cannot be read (permissions)';
     $l = array_map('trim', preg_split('/\R/', (string)home_file('.digifox-razorpay')));
     if (count($l) < 2 || $l[0] === '' || ($l[1] ?? '') === '') return 'key file needs the Key ID on line 1 and the Key Secret on line 2';
