@@ -4,7 +4,6 @@
 //   POST {a:"order", product, name, email, phone, send_email}   creates a Razorpay order
 //   POST {a:"verify", order_id, payment_id, signature}         checks the payment, returns the download link
 //   POST {a:"email", token}                                    emails the file for a paid order
-//   POST {a:"sample", email}                                   emails the free sample
 require __DIR__ . '/lib.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
@@ -77,27 +76,6 @@ if ($a === 'email') {
     $sent = email_purchase($rec);
     if ($sent) order_record($t['order'], ['emailed_at' => date('c'), 'email_count' => (int)($rec['email_count'] ?? 0) + 1]);
     json_out(['ok' => $sent, 'email' => $rec['email']]);
-}
-
-/* 4. Free sample by email (a few per visitor per hour). */
-if ($a === 'sample') {
-    $email = clean($in['email'] ?? '', 120);
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) json_out(['ok' => false, 'error' => 'Please enter a valid email.'], 422);
-    $path = product_path(SAMPLE_FILE);
-    if (!is_file($path)) json_out(['ok' => false, 'error' => 'The sample is not ready yet. Please message us on WhatsApp.'], 503);
-
-    $ip = preg_replace('/[^0-9a-f:.]/i', '', $_SERVER['REMOTE_ADDR'] ?? '');
-    $rl = orders_dir() . '/.rate-' . md5($ip . date('YmdH'));
-    $n  = (int)@file_get_contents($rl);
-    if ($n >= 3) json_out(['ok' => false, 'error' => 'Too many requests. Please try again later.'], 429);
-    file_put_contents($rl, (string)($n + 1));
-
-    $text = "Hello,\n\nHere is your free sample from the Digifox PDF Store (attached).\n\n"
-          . "See all our PDFs: " . SITE . "/pdf-store/\n\n"
-          . "Best regards,\nTeam Digifox Pro Solutions\n" . SITE . "/\n";
-    $ok = send_text($email, 'Your free sample PDF from Digifox', $text, $path);
-    if ($ok) file_put_contents(orders_dir() . '/free-sample-requests.csv', date('Y-m-d H:i') . ",$email\n", FILE_APPEND | LOCK_EX);
-    json_out(['ok' => $ok, 'error' => $ok ? null : 'Could not send the email. Please try again.']);
 }
 
 json_out(['ok' => false], 400);
