@@ -57,3 +57,9 @@ https://digifoxprosolutions.com/pdf-store/ in ads (add UTM tags, e.g. `?utm_sour
   `https://digifoxprosolutions.com/pdf-store/webhook.php`, event `order.paid`, secret = `RAZORPAY_WEBHOOK_SECRET`.
   It records the sale and sends the email even if the buyer closes the page right after paying.
 - Ads tracking: Meta Pixel `InitiateCheckout` and `Purchase` (with value in INR); GA4 `begin_checkout` and `purchase`.
+- **Meta Conversions API:** each paid order is also sent to Meta from the server (Graph API `GRAPH_VERSION` in
+  `lib.php`, pixel `META_PIXEL_ID`), once per order, with the same event ID as the browser pixel
+  (`purchase-<order id>`) so Meta counts it once. Email, phone and name are SHA-256 hashed; IP, user agent and the
+  `_fbp`/`_fbc` cookies are sent as they are. Buyers who chose "Decline" in the cookie notice are not sent. The token
+  is saved on setup.php (section 3) into `~/.digifox-meta-capi`; a test event code can be added while checking in
+  Events Manager → Test events. Errors are kept in the order file as `capi_error`.

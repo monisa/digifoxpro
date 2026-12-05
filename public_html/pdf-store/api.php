@@ -42,6 +42,14 @@ if ($a === 'order') {
                        'send_email' => empty($in['send_email']) ? 'no' : 'yes'],
     ]);
     if (!$order || empty($order['id'])) json_out(['ok' => false, 'error' => 'Could not start the payment. Please try again.'], 502);
+    // Browser details for the Meta Conversions API (kept with the order on the server, never on the page).
+    order_record($order['id'], [
+        'client_ip'  => clean($_SERVER['REMOTE_ADDR'] ?? '', 45),
+        'user_agent' => clean($_SERVER['HTTP_USER_AGENT'] ?? '', 400),
+        'fbp'        => preg_match('/^fb\.\d\.\d+\.\d+$/', $_COOKIE['_fbp'] ?? '') ? $_COOKIE['_fbp'] : '',
+        'fbc'        => preg_match('/^fb\.\d\.\d+\.[\w-]+$/', $_COOKIE['_fbc'] ?? '') ? $_COOKIE['_fbc'] : '',
+        'consent'    => ($in['consent'] ?? '') === 'denied' ? 'denied' : 'granted',
+    ]);
     json_out(['ok' => true, 'key' => $k['id'], 'order_id' => $order['id'], 'amount' => $order['amount'],
               'title' => $p['title'], 'name' => $name, 'email' => $email, 'phone' => $phone]);
 }
