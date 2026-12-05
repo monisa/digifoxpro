@@ -212,7 +212,7 @@ function razorpay($method, $path, $body = null) {
 
 function smtp_send($to, $replyTo, $subject, $extraHeaders, $body, $password) {
     $fp = @stream_socket_client('ssl://' . SMTP_HOST . ':' . SMTP_PORT, $errno, $errstr, 20);
-    if (!$fp) { error_log("digifox pdf-store: SMTP connect failed: $errstr"); return false; }
+    if (!$fp) { error_log("digifox pdf-store: SMTP connect failed: $errstr"); $GLOBALS['dfp_mail_error'] = 'could not connect to the mail server'; return false; }
     stream_set_timeout($fp, 60);
     $read = function () use ($fp) {
         $resp = '';
@@ -227,6 +227,9 @@ function smtp_send($to, $replyTo, $subject, $extraHeaders, $body, $password) {
         $resp = $read();
         if ((int)substr($resp, 0, 3) !== $expect) {
             error_log('digifox pdf-store: SMTP ' . ($label ?? $line ?? 'reply') . ' -> ' . trim($resp));
+            $what = $label ?? strtok((string)$line, ' :');
+            $GLOBALS['dfp_mail_error'] = 'the mail server refused the ' . (strpos($what, 'login') === 0 ? 'info@ mailbox password (SMTP login)' : $what . ' step')
+                                       . ' (' . substr(trim($resp), 0, 3) . ')';
             return false;
         }
         return true;
@@ -261,10 +264,14 @@ function smtp_send($to, $replyTo, $subject, $extraHeaders, $body, $password) {
 function send_mail($to, $replyTo, $subject, $extraHeaders, $body) {
     $subject = enc($subject);
     $password = home_file('.digifox-smtp-password');
-    if ($password) return smtp_send($to, $replyTo, $subject, $extraHeaders, $body, $password);
-    error_log('digifox pdf-store: SMTP password file not found, sending with mail() (likely to be marked as spam)');
+    $GLOBALS['dfp_mail_error'] = $password ? null : 'the info@ mailbox password file is missing';
+    if ($password && smtp_send($to, $replyTo, $subject, $extraHeaders, $body, $password)) return true;
+    // SMTP is missing or failed: try the server's own mail() so the email still goes out (it may land in spam).
+    error_log('digifox pdf-store: sending with mail() instead of SMTP (likely to be marked as spam)');
     $headers = 'From: ' . enc(FROM_NAME) . ' <' . FROM_EMAIL . ">\r\nReply-To: $replyTo\r\n" . $extraHeaders;
-    return mail($to, $subject, $body, $headers, '-f' . FROM_EMAIL);
+    if (@mail($to, $subject, $body, $headers, '-f' . FROM_EMAIL)) return true;
+    $GLOBALS['dfp_mail_error'] = trim(($GLOBALS['dfp_mail_error'] ?? 'SMTP failed') . '; the backup mail() also failed', '; ');
+    return false;
 }
 // Plain text, with the file attached when $path is given.
 function send_text($to, $subject, $text, $path = null, $replyTo = FROM_EMAIL) {

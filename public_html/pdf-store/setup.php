@@ -63,7 +63,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $codePending = true;
                 $msg[] = 'Code sent to ' . mask_email(ADMIN_EMAIL) . '. It works for ' . CODE_MINUTES . ' minutes. Check the spam folder too.';
             } else {
-                $err[] = 'Could not send the email. Please try again in a minute.';
+                $err[] = 'Could not send the email: ' . ($GLOBALS['dfp_mail_error'] ?? 'unknown error') . '. Please tell your developer this message.';
             }
         }
     }
