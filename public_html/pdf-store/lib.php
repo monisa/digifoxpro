@@ -44,21 +44,38 @@ date_default_timezone_set('Asia/Kolkata');
 
 /* ---------------- Files in the home folder ---------------- */
 
+// The hosting account's home folder: the first candidate that holds one of our settings files,
+// else the folder four levels up (.../domains/<site>/public_html/pdf-store → home).
 function home_dir() {
-    foreach ([getenv('HOME') ?: '', dirname(__DIR__, 4)] as $h) {   // .../domains/<site>/public_html/pdf-store → home
-        if ($h !== '' && @is_dir($h) && @is_readable($h . '/.')) return rtrim($h, '/');
+    static $home = null;
+    if ($home !== null) return $home;
+    $cands = array_values(array_unique(array_filter([dirname(__DIR__, 4), rtrim((string)getenv('HOME'), '/'), rtrim((string)($_SERVER['HOME'] ?? ''), '/')])));
+    foreach ($cands as $h) {
+        foreach (['.digifox-razorpay', '.digifox-smtp-password', '.digifox-store-secret'] as $f) {
+            if (@is_file("$h/$f")) return $home = $h;
+        }
     }
-    return dirname(__DIR__, 4);
+    return $home = $cands[0];
+}
+// Why payments are off, for the setup check (never shows a key or a path).
+function razorpay_status() {
+    $f = home_dir() . '/.digifox-razorpay';
+    if (!@file_exists($f)) return 'key file not found in the home folder';
+    if (!@is_readable($f)) return 'key file cannot be read (permissions)';
+    $l = array_map('trim', preg_split('/\R/', (string)home_file('.digifox-razorpay')));
+    if (count($l) < 2 || $l[0] === '' || ($l[1] ?? '') === '') return 'key file needs the Key ID on line 1 and the Key Secret on line 2';
+    if (!preg_match('/^rzp_(test|live)_\w+$/', $l[0])) return 'line 1 is not a Razorpay Key ID (rzp_test_... or rzp_live_...)';
+    return 'ok';
 }
 function home_file($name) {
     $f = home_dir() . '/' . $name;
-    return @is_readable($f) ? trim((string)@file_get_contents($f)) : null;
+    return @is_readable($f) ? trim(preg_replace('/^\xEF\xBB\xBF/', '', (string)@file_get_contents($f))) : null;
 }
 function razorpay_keys() {
     $raw = home_file('.digifox-razorpay');
     if ($raw === null) return null;
     $l = array_map('trim', preg_split('/\R/', $raw));
-    if (($l[0] ?? '') === '' || ($l[1] ?? '') === '') return null;
+    if (!preg_match('/^rzp_(test|live)_\w+$/', $l[0] ?? '') || ($l[1] ?? '') === '') return null;
     return ['id' => $l[0], 'secret' => $l[1], 'webhook' => $l[2] ?? ''];
 }
 function store_secret() {

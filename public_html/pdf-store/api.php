@@ -12,7 +12,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
     $k = razorpay_keys();
     $list = [];
     foreach (PRODUCTS as $id => $p) $list[$id] = ['title' => $p['title'], 'price' => $p['price']];
-    json_out(['ok' => true, 'products' => $list, 'payments' => (bool)$k,
+    json_out(['ok' => true, 'products' => $list, 'payments' => (bool)$k, 'setup' => razorpay_status(),
               'test_mode' => $k ? strpos($k['id'], 'rzp_test_') === 0 : false]);
 }
 
