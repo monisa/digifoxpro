@@ -272,8 +272,10 @@
       gateStep("done");
       if (typeof gtag === "function") gtag("event", "quiz_review_screenshot_added");
       var u = state.user;
-      post({ type: "review", name: u.name, email: u.email, phone: u.phone, location: u.location, score: state.score, image: b64 });
-      emailCertificate();
+      // One email after the other: two at once can be refused by the mail server.
+      setMailStatus("sending", "📧 Sending your certificate to <strong>" + esc(u.email) + "</strong>…");
+      post({ type: "review", name: u.name, email: u.email, phone: u.phone, location: u.location, score: state.score, image: b64 })
+        .then(function () { emailCertificate(); });
     });
   });
 
@@ -285,17 +287,25 @@
       var pdf;
       try { pdf = canvasToPdfBase64(canvas); } catch (e) { pdf = null; }
       if (!pdf) { setMailStatus("fail", "We couldn't email your certificate from here. Please use the download button below."); return; }
-      post({ type: "certificate", name: u.name, email: u.email, phone: u.phone, location: u.location, score: state.score, pdf: pdf })
-        .then(function (ok) {
-          if (ok) setMailStatus("ok", "✅ Your certificate has been emailed to <strong>" + esc(u.email) + "</strong>. If you can't see it, check your spam folder.");
-          else setMailStatus("fail", "We couldn't email your certificate right now. Please use the download button below.");
-        });
+      var data = { type: "certificate", name: u.name, email: u.email, phone: u.phone, location: u.location, score: state.score, pdf: pdf };
+      // Try twice (a few seconds apart) before giving up.
+      post(data).then(function (ok) {
+        return ok || new Promise(function (r) { setTimeout(r, 4000); }).then(function () { return post(data); });
+      }).then(function (ok) {
+        if (ok) setMailStatus("ok", "✅ Your certificate has been emailed to <strong>" + esc(u.email) + "</strong>. If you can't see it, check your spam folder.");
+        else setMailStatus("fail", "We couldn't email your certificate right now. Our team has been told and will send it to <strong>" + esc(u.email) + "</strong> shortly. You can also download it below.");
+      });
     });
   }
 
   /* Build a one-page A4 landscape PDF containing the certificate image (no library needed) */
   function canvasToPdfBase64(canvas) {
-    var jpgB64 = canvas.toDataURL("image/jpeg", 0.88).split(",")[1];
+    // Keep the PDF under ~1.2 MB so the email goes through quickly.
+    var jpgB64 = "";
+    for (var q = 0.85; q >= 0.5; q -= 0.1) {
+      jpgB64 = canvas.toDataURL("image/jpeg", q).split(",")[1];
+      if (jpgB64.length * 0.75 <= 1200000) break;
+    }
     var bin = atob(jpgB64), img = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) img[i] = bin.charCodeAt(i);
     var PW = 842, PH = 595, enc = new TextEncoder(), parts = [], offsets = [], len = 0;

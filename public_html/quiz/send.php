@@ -25,7 +25,12 @@ const SMTP_PASSWORD_FILE = '.digifox-smtp-password';   // in the home folder, e.
 date_default_timezone_set('Asia/Kolkata');
 header('Content-Type: application/json; charset=utf-8');
 
-function out($ok, $code = 200) { http_response_code($code); echo json_encode(['ok' => (bool)$ok]); exit; }
+function out($ok, $code = 200) {
+    http_response_code($code);
+    // On failure, say which step failed (no passwords or addresses), so it can be fixed.
+    echo json_encode($ok ? ['ok' => true] : ['ok' => false, 'error' => $GLOBALS['dfq_mail_error'] ?? null]);
+    exit;
+}
 function clean($v, $max) {
     $v = preg_replace('/[\x00-\x1F\x7F]+/u', ' ', (string)$v);
     return mb_substr(trim((string)$v), 0, $max, 'UTF-8');
@@ -46,11 +51,23 @@ function smtp_password() {
     return null;
 }
 
+// Writes all of $data. One fwrite() on an SSL socket can send only part of a big email
+// (the certificate PDF is ~1 MB), which left the server waiting and the email unsent.
+function write_all($fp, $data) {
+    for ($off = 0, $len = strlen($data), $stalls = 0; $off < $len; ) {
+        $n = @fwrite($fp, substr($data, $off, 65536));
+        if ($n === false) return false;
+        if ($n === 0) { if (++$stalls > 50) return false; usleep(100000); continue; }
+        $off += $n; $stalls = 0;
+    }
+    return true;
+}
+
 // Minimal SMTP client (implicit TLS on port 465, AUTH LOGIN). Returns true when the server accepted the message.
 function smtp_send($to, $replyTo, $subject, $extraHeaders, $body, $password) {
     $fp = @stream_socket_client('ssl://' . SMTP_HOST . ':' . SMTP_PORT, $errno, $errstr, 20);
-    if (!$fp) { error_log("digifox quiz: SMTP connect failed: $errstr"); return false; }
-    stream_set_timeout($fp, 30);
+    if (!$fp) { error_log("digifox quiz: SMTP connect failed: $errstr"); $GLOBALS['dfq_mail_error'] = 'smtp connect'; return false; }
+    stream_set_timeout($fp, 60);
     $read = function () use ($fp) {
         $resp = '';
         while (($line = fgets($fp, 1024)) !== false) {
@@ -61,10 +78,11 @@ function smtp_send($to, $replyTo, $subject, $extraHeaders, $body, $password) {
     };
     // $label is what goes in the error log, so the login steps are never logged.
     $cmd = function ($line, $expect, $label = null) use ($fp, $read) {
-        if ($line !== null) fwrite($fp, $line . "\r\n");
+        if ($line !== null && !write_all($fp, $line . "\r\n")) { $GLOBALS['dfq_mail_error'] = 'smtp write'; return false; }
         $resp = $read();
         if ((int)substr($resp, 0, 3) !== $expect) {
             error_log('digifox quiz: SMTP ' . ($label ?? $line ?? 'reply') . ' -> ' . trim($resp));
+            $GLOBALS['dfq_mail_error'] = 'smtp ' . ($label ?? strtok((string)$line, ' :')) . ' ' . substr(trim($resp), 0, 3);
             return false;
         }
         return true;
@@ -89,8 +107,9 @@ function smtp_send($to, $replyTo, $subject, $extraHeaders, $body, $password) {
              . $body;
         $msg = preg_replace('/(?<!\r)\n/', "\r\n", $msg);
         $msg = preg_replace('/^\./m', '..', $msg);              // dot-stuffing
-        fwrite($fp, rtrim($msg, "\r\n") . "\r\n.\r\n");
-        $ok = $cmd(null, 250, 'end of message');
+        $ok = write_all($fp, rtrim($msg, "\r\n") . "\r\n.\r\n");
+        if (!$ok) $GLOBALS['dfq_mail_error'] = 'smtp write';
+        $ok = $ok && $cmd(null, 250, 'end of message');
     }
     @fwrite($fp, "QUIT\r\n");
     fclose($fp);
@@ -101,12 +120,18 @@ function smtp_send($to, $replyTo, $subject, $extraHeaders, $body, $password) {
 function send_mail($to, $replyTo, $subject, $extraHeaders, $body) {
     $subject = enc($subject);
     $password = smtp_password();
-    if ($password !== null) return smtp_send($to, $replyTo, $subject, $extraHeaders, $body, $password);
-    // Fallback until the SMTP password file exists on the server. Unsigned mail() is what lands in spam,
-    // so leave a trace in the error log whenever this path is taken.
-    error_log('digifox quiz: SMTP password file not found, sending with mail() (likely to be marked as spam)');
+    $GLOBALS['dfq_mail_error'] = $password === null ? 'smtp password file missing' : null;
+    // Try SMTP twice (a busy mail server can refuse one connection), then the server's own mail()
+    // so the email still goes out (unsigned mail() may land in spam, so it is only the backup).
+    for ($try = 0; $password !== null && $try < 2; $try++) {
+        if (smtp_send($to, $replyTo, $subject, $extraHeaders, $body, $password)) return true;
+        if ($try === 0) sleep(2);
+    }
+    error_log('digifox quiz: sending with mail() instead of SMTP (' . ($GLOBALS['dfq_mail_error'] ?? '?') . ')');
     $headers = 'From: ' . enc(FROM_NAME) . ' <' . FROM_EMAIL . ">\r\nReply-To: $replyTo\r\n" . $extraHeaders;
-    return mail($to, $subject, $body, $headers, '-f' . FROM_EMAIL);
+    if (@mail($to, $subject, $body, $headers, '-f' . FROM_EMAIL)) return true;
+    $GLOBALS['dfq_mail_error'] = trim(($GLOBALS['dfq_mail_error'] ?? '') . '; mail() failed', '; ');
+    return false;
 }
 
 // A text/plain part plus one attachment.
@@ -132,7 +157,7 @@ $src  = $_SERVER['HTTP_ORIGIN'] ?? ($_SERVER['HTTP_REFERER'] ?? '');
 $host = strtolower((string)parse_url($src, PHP_URL_HOST));
 if (!in_array($host, ALLOWED_HOSTS, true)) out(false, 403);
 
-$in = json_decode((string)file_get_contents('php://input', false, null, 0, 3000000), true);
+$in = json_decode((string)file_get_contents('php://input', false, null, 0, 6000000), true);
 if (!is_array($in)) out(false, 400);
 
 $type  = (string)($in['type'] ?? '');
@@ -177,7 +202,7 @@ if ($type === 'certificate') {
     if ($score < PASS_MARK || $score > TOTAL) out(false, 422);
 
     $pdf = base64_decode((string)($in['pdf'] ?? ''), true);
-    if ($pdf === false || strlen($pdf) > 1500000 || strncmp($pdf, '%PDF-', 5) !== 0) out(false, 422);
+    if ($pdf === false || strlen($pdf) > 4000000 || strncmp($pdf, '%PDF-', 5) !== 0) { $GLOBALS['dfq_mail_error'] = 'pdf missing or too big'; out(false, 422); }
 
     $text = <<<TXT
 Hello {$name},
@@ -202,7 +227,18 @@ TXT;
     $text = str_replace(["\r\n", "\n"], ["\n", "\r\n"], $text);
 
     [$headers, $body] = with_attachment($text, 'application/pdf', 'Digifox-Quiz-Certificate.pdf', $pdf);
-    out(send_mail($email, FROM_EMAIL, 'Your Digifox Quiz Certificate', $headers, $body));
+    $sent = send_mail($email, FROM_EMAIL, 'Your Digifox Quiz Certificate', $headers, $body);
+    if (!$sent) {
+        // Tell Digifox, with the certificate attached, so it can be forwarded to the participant by hand.
+        $why = $GLOBALS['dfq_mail_error'] ?? 'unknown';
+        $note = "The certificate email to $name <$email> could not be sent ($why).\r\n"
+              . "Their certificate is attached: please forward it to them.\r\n\r\n"
+              . "Phone: $phone\r\nLocation: $loc\r\nScore: $score / " . TOTAL . "\r\n";
+        [$h2, $b2] = with_attachment($note, 'application/pdf', 'Digifox-Quiz-Certificate.pdf', $pdf);
+        send_mail(ADMIN_EMAIL, $email, "Digifox Quiz: certificate NOT delivered to $name", $h2, $b2);
+        $GLOBALS['dfq_mail_error'] = $why;
+    }
+    out($sent);
 }
 
 out(false, 400);
