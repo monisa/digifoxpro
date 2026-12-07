@@ -175,8 +175,10 @@ nav .btn{white-space:nowrap}@media(max-width:520px){.stk{height:280px;max-width:
 </div></div>
 <style>.ck{display:flex;gap:8px;align-items:center;font-size:14px;margin:2px 0 12px;cursor:pointer}.mb .ck input{width:auto;margin:0}.mb .err{color:var(--red);font-size:14px;font-weight:500;min-height:0;margin:0 0 8px!important}.mb input.bad{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
 :root{--red:#d32f2f}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--red:#ff6b6b}}:root[data-theme="dark"]{--red:#ff6b6b}
-.cw.sl{aspect-ratio:4/3;position:relative;overflow:hidden;display:block}.trk{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.trk::-webkit-scrollbar{display:none}
-.trk>div{flex:0 0 100%;height:100%;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;padding:14px 0 26px}.trk img{max-height:100%;max-width:88%;width:auto;height:auto;border-radius:4px;background:#fff;box-shadow:0 8px 22px #0003}
+.cw.sl{aspect-ratio:3/4;position:relative;overflow:hidden;display:block}.trk{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.trk::-webkit-scrollbar{display:none}
+.trk>div{flex:0 0 100%;height:100%;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;padding:12px 0 30px}.trk img{max-height:100%;max-width:94%;width:auto;height:auto;border-radius:4px;background:#fff;box-shadow:0 8px 22px #0003;cursor:zoom-in}
+.zh{position:absolute;top:8px;right:10px;font-size:11px;font-weight:700;background:#15171Ccc;color:#fff;border-radius:999px;padding:2px 9px;pointer-events:none}
+.pz{position:fixed;inset:0;z-index:60;background:#0f1013f2;display:none;overflow-y:auto;overscroll-behavior:contain;padding:56px 0 30px;text-align:center}.pz.on{display:block}.pz img{width:min(94vw,860px);height:auto;background:#fff;border-radius:6px;box-shadow:0 10px 40px #000a;display:block;margin:0 auto}.pz .pzt{position:fixed;top:0;left:0;right:0;height:50px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;background:#0f1013;z-index:1;padding:0 60px}.pz .pzx{position:fixed;top:6px;right:10px;z-index:2;background:none;border:0;color:#fff;font-size:32px;line-height:1;cursor:pointer;width:40px;height:40px}.pz .nv{position:fixed;top:50%;z-index:2;width:46px;height:46px;font-size:26px}.pz .nv.l{left:12px}.pz .nv.r{right:12px}@media(max-width:700px){.pz .nv{top:auto;bottom:16px;width:52px;height:52px}.pz{padding-bottom:84px}}
 .nv{position:absolute;top:calc(50% - 22px);width:34px;height:34px;border-radius:50%;border:0;background:#fffe;color:#15171C;font:700 20px/1 Roboto,Arial,sans-serif;cursor:pointer;box-shadow:0 2px 8px #0003;display:grid;place-items:center;padding:0}.nv.l{left:10px}.nv.r{right:10px}
 .dts{position:absolute;bottom:9px;left:0;right:0;display:flex;justify-content:center;gap:6px}.dts i{width:7px;height:7px;border-radius:50%;background:#0003}.dts i.on{background:var(--o);width:18px;border-radius:4px}.pgl{position:absolute;top:8px;left:10px;font-size:11px;font-weight:700;background:#15171Ccc;color:#fff;border-radius:999px;padding:2px 9px}.okt{font-size:20px;font-weight:700;margin-bottom:6px}#ok .btn{display:block;width:100%}button.btn{width:100%}button.btn[disabled]{opacity:.6;cursor:wait}</style>
 <script>
@@ -233,7 +235,9 @@ nav .btn{white-space:nowrap}@media(max-width:520px){.stk{height:280px;max-width:
     }
     function go(i) { at = (i + n) % n; trk.scrollTo({ left: at * trk.clientWidth, behavior: reduce ? 'auto' : 'smooth' }); show(); }
     trk.addEventListener('scroll', function () { var i = Math.round(trk.scrollLeft / Math.max(1, trk.clientWidth)); if (i !== at) { at = i; show(); } }, { passive: true });
-    cw.appendChild(trk); cw.appendChild(lbl); cw.appendChild(dts);
+    var zh = document.createElement('span'); zh.className = 'zh'; zh.textContent = '🔍 Tap to read';
+    cw.appendChild(trk); cw.appendChild(lbl); cw.appendChild(zh); cw.appendChild(dts);
+    trk.addEventListener('click', function (e) { if (e.target.tagName === 'IMG') { s.manual = true; zoom(p, at); } });
     if (n > 1) ['l', 'r'].forEach(function (side) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'nv ' + side;
       b.textContent = side === 'l' ? '‹' : '›'; b.setAttribute('aria-label', side === 'l' ? 'Previous page' : 'Next page');
@@ -245,10 +249,34 @@ nav .btn{white-space:nowrap}@media(max-width:520px){.stk{height:280px;max-width:
     trk.addEventListener('touchstart', function () { s.manual = true; }, { passive: true });
     sliders.push(s); show();
   }
+  // Full-screen viewer: the page at full width so its text can be read (scroll down for the whole page).
+  var pz = document.createElement('div'); pz.className = 'pz'; pz.setAttribute('role', 'dialog'); pz.setAttribute('aria-modal', 'true');
+  pz.innerHTML = '<div class="pzt"></div><button type="button" class="pzx" aria-label="Close">×</button><img alt="">'
+    + '<button type="button" class="nv l" aria-label="Previous page">‹</button><button type="button" class="nv r" aria-label="Next page">›</button>';
+  document.body.appendChild(pz);
+  var zp = null, zi = 0;
+  function zoomShow() {
+    var n = zp.previews.length, im = pz.querySelector('img');
+    im.src = zp.previews[zi]; im.alt = zp.title + ', page ' + (zi + 1);
+    pz.querySelector('.pzt').textContent = zp.title + ' · Page ' + (zi + 1) + ' of ' + n;
+    pz.querySelectorAll('.nv').forEach(function (b) { b.hidden = n < 2; });
+    pz.scrollTop = 0;
+  }
+  function zoom(p, i) { zp = p; zi = i; zoomShow(); pz.classList.add('on'); document.body.style.overflow = 'hidden'; pz.querySelector('.pzx').focus(); }
+  function unzoom() { pz.classList.remove('on'); document.body.style.overflow = ''; }
+  pz.querySelector('.pzx').onclick = unzoom;
+  pz.querySelector('.nv.l').onclick = function () { zi = (zi - 1 + zp.previews.length) % zp.previews.length; zoomShow(); };
+  pz.querySelector('.nv.r').onclick = function () { zi = (zi + 1) % zp.previews.length; zoomShow(); };
+  pz.onclick = function (e) { if (e.target === pz) unzoom(); };
+  document.addEventListener('keydown', function (e) {
+    if (!pz.classList.contains('on')) return;
+    if (e.key === 'Escape') unzoom(); else if (e.key === 'ArrowLeft') pz.querySelector('.nv.l').click(); else if (e.key === 'ArrowRight') pz.querySelector('.nv.r').click();
+  });
+
   // Turn each slider's page every few seconds until the visitor uses it.
   if (!reduce) setInterval(function () {
     sliders.forEach(function (s) { if (!s.manual && !s.hover && s.cw.offsetParent && s.cw.getBoundingClientRect().top < innerHeight) s.next(); });
-  }, 3500);
+  }, 4500);
 
   function productFor(btn) {
     var id = btn.getAttribute('data-buy');

@@ -312,7 +312,7 @@ button.ln{background:none;color:#c2691a;font-weight:500;margin-top:8px}
       var fd = new FormData(); fd.append('a', 'preview'); fd.append('t', T); fd.append('p', pid);
       for (var n = 1; n <= PAGES; n++) {
         var page = await pdf.getPage(Math.min(n, pdf.numPages));
-        var vp = page.getViewport({ scale: 900 / page.getViewport({ scale: 1 }).width });   // 900 px wide
+        var vp = page.getViewport({ scale: 1240 / page.getViewport({ scale: 1 }).width });   // 1240 px wide: sharp when zoomed in on the store
         var c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
         var ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
         await page.render({ canvasContext: ctx, viewport: vp }).promise;
