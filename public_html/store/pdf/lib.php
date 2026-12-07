@@ -334,7 +334,14 @@ function smtp_send($to, $replyTo, $subject, $extraHeaders, $body, $password) {
              . $body;
         $msg = preg_replace('/(?<!\r)\n/', "\r\n", $msg);
         $msg = preg_replace('/^\./m', '..', $msg);
-        fwrite($fp, rtrim($msg, "\r\n") . "\r\n.\r\n");
+        // Write in pieces: one fwrite() on an SSL socket can send only part of a big email (attachments).
+        $data = rtrim($msg, "\r\n") . "\r\n.\r\n";
+        for ($off = 0, $stalls = 0; $off < strlen($data) && $stalls < 50; ) {
+            $n = @fwrite($fp, substr($data, $off, 65536));
+            if ($n === false) break;
+            if ($n === 0) { $stalls++; usleep(100000); continue; }
+            $off += $n; $stalls = 0;
+        }
         $ok = $cmd(null, 250, 'end of message');
     }
     @fwrite($fp, "QUIT\r\n");
