@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Archana Fitness – Women’s fitness coaching in Chennai &amp; online</title>
+<meta name="description" content="Fitness coaching for women by Archana: online group and personal training, and home training near Perambur, Chennai.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Archana Fitness — coaching for women">
+<meta property="og:description" content="Online from ₹1,999 a month, or train at home near Perambur.">
+<meta property="og:image" content="https://digifoxprosolutions.com/client/archana-fitness/v3/images/hero.jpg">
+<link rel="icon" href="images/logo-mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="images/logo-profile.png">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--soft:#fbf4f3;--ink:#2a1a22;--muted:#6f5b64;--brand:#6b2148;--line:#2a1a221f}
+html[data-theme=brown]{--soft:#faf6f0;--ink:#24160d;--muted:#6e5d50;--brand:#4a2a14;--line:#24160d1f}
+html[data-theme=sage]{--soft:#f3f6f1;--ink:#17241d;--muted:#55665c;--brand:#2f5a45;--line:#17241d1f}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.65 Jost,system-ui,sans-serif}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+img{display:block;max-width:100%}
+h1,h2,h3{font-family:'Playfair Display',Georgia,serif;font-weight:600;line-height:1.15}
+h1{font-size:clamp(38px,6vw,64px)}
+h2{font-size:clamp(28px,4vw,38px);margin-bottom:16px}
+h3{font-size:21px;margin-bottom:6px}
+section{padding:64px max(20px,calc(50% - 520px))}
+.soft{background:var(--soft)}
+.center{text-align:center}
+.muted{color:var(--muted)}
+.eyebrow{font:italic 500 19px 'Playfair Display',Georgia,serif;color:var(--brand);margin-bottom:10px}
+.btn{display:inline-block;background:var(--brand);color:#fff;border:1.5px solid var(--brand);border-radius:40px;padding:12px 26px;font:600 13px Jost,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;cursor:pointer}
+.btn.line{background:none;color:var(--brand)}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+
+header{text-align:center;padding:22px 20px 18px}
+header svg{width:52px;height:52px;margin:0 auto 6px;color:var(--brand)}
+.name{font:600 24px 'Playfair Display',Georgia,serif;letter-spacing:.08em;text-transform:uppercase}
+.place{font-size:11px;letter-spacing:.35em;text-transform:uppercase;color:var(--muted)}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margin:16px 0}
+nav a{text-decoration:none;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+nav a:hover{color:var(--brand)}
+
+.hero{padding-top:48px;padding-bottom:40px}
+.hero p{max-width:600px}
+.hero .lede{margin:18px 0 10px}
+.hero .fee{font-weight:600;color:var(--brand);margin-bottom:22px}
+.banner{width:100%;aspect-ratio:3/2;max-height:560px;object-fit:cover;border-radius:18px;margin-top:36px}
+
+.grid{display:grid;gap:18px;margin-top:28px}
+.three{grid-template-columns:repeat(3,1fr)}
+.two{grid-template-columns:1fr 1fr}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:24px}
+.card>img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:center 25%;border-radius:10px;margin-bottom:16px}
+.price{font:600 30px 'Playfair Display',Georgia,serif;color:var(--brand);margin:8px 0}
+.price small{font:400 14px Jost,system-ui,sans-serif;color:var(--muted);margin-left:6px}
+.card ul{padding-left:18px;color:var(--muted);margin-bottom:18px}
+
+.about{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:48px;align-items:center}
+.about img{border-radius:16px;width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top}
+
+.slot{aspect-ratio:9/16;border:1.5px dashed var(--brand);border-radius:16px;display:grid;place-content:center;padding:16px;color:var(--muted);text-align:center}
+.videos{max-width:780px;margin-inline:auto}
+
+.consult{background:var(--brand);color:#fff;text-align:center}
+.consult p{max-width:620px;margin:0 auto}
+.consult .btn{background:#fff;border-color:#fff;color:var(--brand);margin-top:22px}
+.consult :focus-visible{outline-color:#fff}
+
+details{border-bottom:1px solid var(--line);padding:16px 0}
+summary{cursor:pointer;font-weight:600}
+details p{margin-top:8px;color:var(--muted)}
+
+form{max-width:560px;margin:26px auto 0;display:grid;gap:16px;text-align:left}
+label{display:grid;gap:5px;font-weight:500;font-size:15px}
+input,select,textarea{width:100%;font:400 16px Jost,system-ui,sans-serif;padding:13px;border-radius:10px;border:1px solid #8d7b83;background:var(--bg);color:var(--ink)}
+[aria-invalid=true]{border:2px solid #b3261e}
+
+footer{border-top:1px solid var(--line);text-align:center;padding:32px 20px 100px;font-size:14px;color:var(--muted)}
+.themes{position:fixed;left:12px;bottom:12px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #0002;border-radius:30px;padding:8px 12px;font-size:12px;color:#444;box-shadow:0 4px 16px #0002}
+.themes button{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0003;cursor:pointer}
+.themes button[aria-pressed=true]{box-shadow:0 0 0 2px #222}
+
+@media(max-width:760px){
+  section{padding-top:48px;padding-bottom:48px}
+  .three,.two,.about{grid-template-columns:minmax(0,1fr)}
+  .videos{grid-template-columns:repeat(3,1fr);gap:8px}
+  .slot{padding:8px;font-size:13px}
+  .about{gap:24px}
+  .banner{aspect-ratio:4/3}
+}
+</style>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"ProfessionalService","name":"Archana Fitness","telephone":"+919952852326","address":{"@type":"PostalAddress","addressLocality":"Perambur, Chennai","addressCountry":"IN"},"sameAs":["https://www.instagram.com/archana.fitnesscoach/","https://www.facebook.com/archana.archu.952827"]}
+</script>
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 57 32 25l14 32" stroke-width="5"/><path d="M13 23q19 27 38 0" stroke-width="4.5"/><circle cx="32" cy="12" r="6" fill="currentColor" stroke="none"/></svg>
+  <p class="name">Archana Fitness</p>
+  <p class="place">Chennai &amp; Online</p>
+  <nav aria-label="Main">
+    <a href="#about">What I do</a><a href="#services">Services</a><a href="#why">Why Archana</a><a href="#reviews">Reviews</a><a href="#join">Join</a>
+  </nav>
+  <a class="btn" href="#join">Start here</a>
+</header>
+
+<main>
+<section class="hero soft">
+  <p class="eyebrow">Fitness coaching for women</p>
+  <h1>Your stronger era<br>starts here.</h1>
+  <p class="lede">Coaching built around your body, your goal and your day. Join live from home, or train one-to-one near Perambur.</p>
+  <p class="fee">Online group ₹1,999 a month · 3 live classes a week</p>
+  <div class="row">
+    <a class="btn" href="#join">Enquire now</a>
+    <a class="btn line" data-wa="I have an enquiry.">WhatsApp me</a>
+  </div>
+  <img class="banner" src="images/hero.jpg" alt="Coach Archana mid-jump during a workout" fetchpriority="high">
+</section>
+
+<section class="about" id="about">
+  <img src="images/about.jpg" alt="Coach Archana" loading="lazy">
+  <div>
+    <h2>What I do</h2>
+    <p>I’m a women’s weight loss and fitness coach. I help women build strength, improve fitness and make lifestyle changes that last.</p>
+    <p class="muted" style="margin-top:14px">My focus is practical, sustainable and personalised guidance.</p>
+  </div>
+</section>
+
+<section class="soft" id="services">
+  <h2 class="center">Services</h2>
+  <div class="grid two">
+    <article class="card"><img src="images/strength.jpg" alt="Archana holding a squat with a dumbbell" loading="lazy"><h3>Women’s Strength Training</h3><p class="muted">Build strength, mobility and confidence. Also suited to women 35+ managing weight gain.</p></article>
+    <article class="card"><img src="images/weight-loss.jpg" alt="Archana doing dumbbell curls" loading="lazy"><h3>Weight Loss &amp; General Fitness</h3><p class="muted">Sustainable weight management and everyday fitness.</p></article>
+    <article class="card"><img src="images/prenatal.jpg" alt="Archana doing a shoulder stretch" loading="lazy"><h3>Prenatal &amp; Postnatal</h3><p class="muted">Support during and after pregnancy. Prenatal training needs your doctor’s clearance.</p></article>
+    <article class="card"><img src="images/senior.jpg" alt="Archana training on a cable machine" loading="lazy"><h3>Senior Women</h3><p class="muted">Strength, mobility and everyday fitness.</p></article>
+  </div>
+
+  <h2 class="center" style="margin-top:56px">Fees</h2>
+  <div class="grid two">
+    <article class="card"><h3>Online Group Session</h3><p class="price">₹1,999<small>a month</small></p><ul><li>Live Tue, Thu, Sat · 6:30 or 7:30 AM IST</li><li>45-minute classes</li><li>Guided cardio on 3 other days</li></ul><a class="btn line" data-wa="I’m interested in the Online Group Session.">Ask about this</a></article>
+    <article class="card"><h3>Online Personal · India</h3><p class="price">₹9,000<small>a month</small></p><ul><li>12 one-to-one sessions</li><li>12 days of cardio guidance</li><li>Plan updated every 21 days</li></ul><a class="btn line" data-wa="I’m interested in Online Personal Training (India).">Ask about this</a></article>
+    <article class="card"><h3>Online Personal · Abroad</h3><p class="price">₹11,000<small>a month</small></p><ul><li>12 one-to-one sessions</li><li>Timing to suit your time zone</li><li>Plan updated every 21 days</li></ul><a class="btn line" data-wa="I’m interested in Online Personal Training (Abroad).">Ask about this</a></article>
+    <article class="card"><h3>Personal Training at Home</h3><p class="price">₹12–15K<small>a month, by location</small></p><ul><li>12 sessions at your home</li><li>Within 10–15 km of Perambur</li></ul><a class="btn line" data-wa="I’m interested in Offline Personal Training.">Ask about this</a></article>
+  </div>
+</section>
+
+<section class="center" id="why">
+  <h2>Why choose Archana</h2>
+  <p class="muted">100+ clients coached · 10 years experience</p>
+  <div class="grid three">
+    <article class="card"><h3>A woman coaching women</h3><p class="muted">Certified Female Fitness Specialist (Muscle Mentors), with Level 1 Fitness Certification (Caduceus Academy).</p></article>
+    <article class="card"><h3>A plan that is yours</h3><p class="muted">Your fitness level and needs are assessed in the first session. Personal plans are updated every 21 days.</p></article>
+    <article class="card"><h3>Fits your day</h3><p class="muted">Live online classes, one-to-one sessions, or training at your home, with a monthly progress review.</p></article>
+  </div>
+</section>
+
+<section class="soft center" id="reviews">
+  <h2>What clients say</h2>
+  <p class="muted">Video reviews from Archana’s clients.</p>
+  <!-- Replace each slot with <video class="slot" controls preload="metadata" src="videos/review-1.mp4"></video> and add written reviews below -->
+  <div class="grid three videos">
+    <div class="slot">Client video 1<br>coming soon</div>
+    <div class="slot">Client video 2<br>coming soon</div>
+    <div class="slot">Client video 3<br>coming soon</div>
+  </div>
+</section>
+
+<section class="consult">
+  <h2>15-minute diet consultation</h2>
+  <p><b>Free</b> when you join as a group of 5–10.<br><b>₹500</b> for an individual consultation.</p>
+  <a class="btn" href="#join">Book now</a>
+</section>
+
+<section id="faq">
+  <h2>Questions</h2>
+  <details><summary>Is the consultation free?</summary><p>It is free for groups of 5–10 joining together. For an individual, the consultation is ₹500.</p></details>
+  <details><summary>Can I join during or after pregnancy?</summary><p>Yes, there is prenatal and postnatal support. Prenatal training needs your doctor’s clearance.</p></details>
+  <details><summary>I live outside Chennai. Can I join?</summary><p>Yes, online. If you are abroad, personal session timing suits your time zone.</p></details>
+  <details><summary>Will someone come to my home?</summary><p>Personal training at home is available within 10–15 km of Perambur.</p></details>
+</section>
+
+<section class="soft center" id="join">
+  <h2>Tell me about you</h2>
+  <p class="muted">Your answers go to Archana on WhatsApp. No payment here.</p>
+  <form id="form" novalidate>
+    <label>Name<input id="n" autocomplete="name" required></label>
+    <label>Age<input id="age" inputmode="numeric" required></label>
+    <label>City<input id="city" autocomplete="address-level2" required></label>
+    <label>What do you want?<select id="goal" required><option value="">Choose one</option><option>Lose weight and feel fitter</option><option>Get stronger and toned</option><option>Pregnancy or after baby</option><option>Stay active as I age</option></select></label>
+    <label>I’m joining as<select id="who"><option>Just me (consultation ₹500)</option><option>A group of 5–10 (consultation free)</option></select></label>
+    <label>Why do you want to train with Archana? (optional)<textarea id="why-me" rows="3"></textarea></label>
+    <button class="btn">Send on WhatsApp</button>
+    <p id="msg" role="status"></p>
+  </form>
+</section>
+</main>
+
+<footer>
+  <p><b>Archana Fitness</b> · Perambur, Chennai · <a href="tel:+919952852326">+91 99528 52326</a></p>
+  <p><a href="https://www.instagram.com/archana.fitnesscoach/" target="_blank" rel="noopener">Instagram</a> · <a href="https://www.facebook.com/archana.archu.952827" target="_blank" rel="noopener">Facebook</a></p>
+  <p>© 2026 Archana Fitness</p>
+</footer>
+
+<!-- Colour chooser for review only: delete once a theme is picked -->
+<div class="themes" role="group" aria-label="Preview colour">Colour
+  <button type="button" data-t="plum" style="background:#6b2148" aria-label="Plum" aria-pressed="true"></button>
+  <button type="button" data-t="brown" style="background:#4a2a14" aria-label="Brown" aria-pressed="false"></button>
+  <button type="button" data-t="sage" style="background:#2f5a45" aria-label="Sage green" aria-pressed="false"></button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const wa = text => 'https://wa.me/919952852326?text=' + encodeURIComponent(text);
+document.querySelectorAll('[data-wa]').forEach(a => Object.assign(a, { href: wa('Hi Archana, ' + a.dataset.wa), target: '_blank', rel: 'noopener' }));
+
+const swatches = document.querySelectorAll('[data-t]');
+const theme = t => {
+  document.documentElement.dataset.theme = t;
+  swatches.forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
+};
+swatches.forEach(b => b.addEventListener('click', () => theme(b.dataset.t)));
+const asked = new URLSearchParams(location.search).get('theme');
+if (asked) theme(asked);
+
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const age = Number($('age').value.trim());
+  const checks = [
+    [$('n'), $('n').value.trim(), 'Please enter your name.'],
+    [$('age'), Number.isInteger(age) && age >= 10 && age <= 100, 'Please enter your age.'],
+    [$('city'), $('city').value.trim(), 'Please enter your city.'],
+    [$('goal'), $('goal').value, 'Please choose what you want.'],
+  ];
+  checks.forEach(([el, ok]) => el.setAttribute('aria-invalid', !ok));
+  const bad = checks.find(([, ok]) => !ok);
+  if (bad) {
+    $('msg').textContent = bad[2];
+    bad[0].focus();
+    return;
+  }
+  $('msg').textContent = 'WhatsApp will open. Press Send there.';
+  const why = $('why-me').value.trim();
+  const url = wa(`Hi Archana, I’d like to know more.\nName: ${$('n').value.trim()}\nAge: ${age}\nCity: ${$('city').value.trim()}\nGoal: ${$('goal').value}\nJoining as: ${$('who').value}` + (why ? `\nWhy Archana: ${why}` : ''));
+  const tab = window.open(url, '_blank');
+  if (tab) tab.opener = null; else location.href = url;
+});
+</script>
+</body>
+</html>
