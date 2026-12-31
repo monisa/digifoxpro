@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Archana Fitness – Women’s Fitness &amp; Lifestyle Coach</title>
+<meta name="description" content="Women’s fitness and lifestyle coach in Perambur, Chennai and online: general fitness, prenatal and postnatal, strength and senior citizen programs.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Archana Fitness — Women’s Fitness &amp; Lifestyle Coach">
+<meta property="og:image" content="https://digifoxprosolutions.com/client/archana-fitness/v4/images/hero.jpg">
+<link rel="icon" href="images/logo-mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="images/logo-profile.png">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--soft:#fdf0fa;--tint:#f8d9ee;--ink:#2a0f23;--muted:#72546b;--brand:#b0127a;--line:#2a0f231f}
+html[data-theme=rose]{--soft:#fff0f5;--tint:#ffd9e6;--ink:#2d1420;--muted:#765866;--brand:#c2185b;--line:#2d14201f}
+html[data-theme=purple]{--soft:#f6f1fd;--tint:#e6d8f8;--ink:#211433;--muted:#665a7a;--brand:#6f35a5;--line:#2114331f}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:110px}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.6 Archivo,system-ui,sans-serif}
+a{color:inherit}
+img{display:block;max-width:100%}
+:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+h1,h2,h3{line-height:1.15;font-weight:800}
+h1{font-size:clamp(32px,5vw,54px)}
+h2{font-size:clamp(26px,3.6vw,34px);color:var(--brand);margin-bottom:22px}
+section{padding:56px max(20px,calc(50% - 540px))}
+.soft{background:var(--soft)}
+.btn{display:inline-block;background:var(--brand);color:#fff;border:2px solid var(--brand);border-radius:30px;padding:10px 22px;font:600 15px Archivo,system-ui,sans-serif;text-decoration:none;text-align:center;cursor:pointer}
+.btn.line{background:none;color:var(--brand)}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.muted{color:var(--muted)}
+
+header{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(16px,calc(50% - 540px));display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px;text-decoration:none}
+.brand img{width:34px;height:34px}
+header .btn{padding:6px 16px}
+nav{display:flex;gap:20px}
+nav a{text-decoration:none;font-size:14px;white-space:nowrap}
+@media(max-width:700px){nav{order:3;width:100%;justify-content:space-between;gap:8px}nav a{font-size:13px}}
+
+/* swipe rows: banner and reviews */
+.swipe{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.swipe::-webkit-scrollbar{display:none}
+.swipe>*{flex:0 0 100%;scroll-snap-align:start;min-width:0}
+.arrows{display:flex;justify-content:center;gap:12px;margin-top:16px}
+.arrows button{width:44px;height:44px;border-radius:50%;border:2px solid var(--brand);background:none;color:var(--brand);font-size:20px;cursor:pointer}
+
+.slide{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center;padding:3px}
+.slide img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:18px}
+.slide h1,.slide .title{color:var(--ink);font-size:clamp(30px,4.6vw,50px);font-weight:800;line-height:1.15}
+.slide p{margin:14px 0 20px}
+.shot{position:relative}
+.sample{position:absolute;right:8px;top:8px;background:#000a;color:#fff;border-radius:20px;padding:3px 10px;font-size:12px}
+@media(max-width:760px){.slide{grid-template-columns:1fr;gap:18px}.slide .shot{order:-1}}
+
+.stats{display:flex;flex-wrap:wrap;justify-content:space-around;gap:10px 24px;background:var(--tint);padding:20px;font-size:20px;font-weight:800}
+
+.coach{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:40px;align-items:center}
+.coach img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;border-radius:18px}
+.tag{border-left:5px solid var(--brand);background:var(--soft);padding:10px 14px;margin-top:18px;font-weight:800}
+@media(max-width:760px){.coach{grid-template-columns:minmax(0,1fr);gap:24px}}
+
+.grid{display:grid;gap:16px;grid-template-columns:repeat(4,1fr)}
+.grid.three{grid-template-columns:repeat(3,1fr)}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.num{font-size:40px;font-weight:800;color:var(--brand);line-height:1}
+.card .shot img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:center 25%;border-radius:10px}
+.card ul{padding-left:18px}
+.card .btn{margin-top:auto}
+.fee{font-size:28px;font-weight:800;color:var(--brand)}
+.fee small{font-size:14px;color:var(--muted)}
+@media(max-width:1000px){.grid{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.grid,.grid.three{grid-template-columns:minmax(0,1fr)}}
+
+.journey{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.journey li{border-top:4px solid var(--brand);padding-top:12px}
+.journey b{display:block;font-size:17px}
+@media(max-width:760px){.journey{grid-template-columns:1fr 1fr}}
+
+.videos{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.videos a{position:relative;display:block;text-decoration:none}
+.videos img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:16px}
+.videos span{position:absolute;left:8px;bottom:8px;background:var(--brand);color:#fff;padding:4px 12px;border-radius:20px;font-size:13px}
+.slot{aspect-ratio:9/16;border:2px dashed var(--brand);border-radius:16px;display:grid;place-content:center;text-align:center;padding:8px;color:var(--muted);font-size:14px;background:var(--bg)}
+.narrow{max-width:760px}
+.reviews>*{flex-basis:calc((100% - 32px)/3)}
+.review{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:22px;min-height:170px}
+.review b{display:block;margin-top:14px;color:var(--brand)}
+@media(max-width:760px){.reviews>*{flex-basis:85%}.videos{gap:8px}.videos span{font-size:11px;padding:3px 8px}}
+
+.contact{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}
+form{display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+input,select,textarea{width:100%;font:500 16px Archivo,system-ui,sans-serif;padding:12px;border-radius:10px;border:1px solid #9a7d92;background:var(--bg);color:var(--ink)}
+[aria-invalid=true]{border:2px solid #b3261e}
+@media(max-width:760px){.contact{grid-template-columns:minmax(0,1fr)}}
+
+footer{background:var(--ink);color:#fff;padding:36px 20px 100px;text-align:center;font-size:14px}
+footer a{margin:0 8px}
+footer :focus-visible{outline-color:#fff}
+.wa{position:fixed;right:14px;bottom:14px;z-index:9;background:#0f7a55;border-color:#fff}
+.themes{position:fixed;left:10px;bottom:14px;z-index:9;display:flex;align-items:center;gap:8px;background:#fff;color:#444;border:1px solid #0002;border-radius:30px;padding:7px 12px;font-size:12px;box-shadow:0 4px 16px #0002}
+.themes button{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0003;cursor:pointer}
+.themes button[aria-pressed=true]{box-shadow:0 0 0 2px #222}
+@media(prefers-reduced-motion:reduce){html,.swipe{scroll-behavior:auto!important}}
+</style>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"ProfessionalService","name":"Archana Fitness","telephone":"+919952852326","address":{"@type":"PostalAddress","addressLocality":"Perambur, Chennai","addressCountry":"IN"},"sameAs":["https://www.instagram.com/archana.fitnesscoach/","https://www.facebook.com/archana.archu.952827"]}
+</script>
+</head>
+<body>
+<header>
+  <a class="brand" href="#home"><img src="images/logo-mark.svg" alt="">Archana Fitness</a>
+  <nav aria-label="Main"><a href="#about">About</a><a href="#services">Services</a><a href="#videos">Videos</a><a href="#pricing">Pricing</a><a href="#contact">Contact</a></nav>
+  <a class="btn" href="#contact">Book Now</a>
+</header>
+
+<main>
+<section class="soft" id="home" aria-label="Programs at a glance">
+  <div class="swipe" id="banner" tabindex="0">
+    <div class="slide">
+      <div>
+        <h1>Stronger, healthier, confident women</h1>
+        <p>General fitness and weight loss coaching, online and offline.</p>
+        <div class="row"><a class="btn" href="#contact">Book Now</a><a class="btn line" data-wa="I have an enquiry.">WhatsApp</a></div>
+      </div>
+      <div class="shot"><img src="images/hero.jpg" alt="Coach Archana mid-jump during a workout" fetchpriority="high"></div>
+    </div>
+    <div class="slide">
+      <div>
+        <p class="title">Fitness after pregnancy</p>
+        <p>Postpartum exercise coaching for new moms.</p>
+        <a class="btn" data-wa="I’m interested in the postpartum program for new moms.">Ask about postpartum</a>
+      </div>
+      <div class="shot"><img src="images/prenatal.jpg" alt="Sample image for the postpartum program" loading="lazy"><span class="sample">Sample image</span></div>
+    </div>
+    <div class="slide">
+      <div>
+        <p class="title">Stay strong at 45–60</p>
+        <p>Strength and mobility training for women.</p>
+        <a class="btn" data-wa="I’m interested in training for women aged 45–60.">Ask about 45–60</a>
+      </div>
+      <div class="shot"><img src="images/senior.jpg" alt="Sample image for women aged 45 to 60" loading="lazy"><span class="sample">Sample image</span></div>
+    </div>
+  </div>
+  <div class="arrows" data-for="banner"><button type="button" data-d="-1" aria-label="Previous slide">‹</button><button type="button" data-d="1" aria-label="Next slide">›</button></div>
+</section>
+
+<div class="stats"><span>100+ clients coached</span><span>10 years experience</span><span>Online &amp; offline</span></div>
+
+<section class="coach" id="about">
+  <img src="images/about.jpg" alt="Coach Archana" loading="lazy">
+  <div>
+    <h2>Meet your coach</h2>
+    <p>Hi, I’m Archana! I’m a women’s weight loss and fitness coach, helping women build strength, improve fitness and make lifestyle changes that last. My focus is practical, sustainable and personalised guidance.</p>
+    <p class="tag">Level 1 Fitness Certification – Caduceus Academy<br>Female Fitness Specialist – Muscle Mentors</p>
+  </div>
+</section>
+
+<section class="soft" id="services">
+  <h2>Services we provide</h2>
+  <div class="grid">
+    <article class="card"><span class="num">01</span><div class="shot"><img src="images/weight-loss.jpg" alt="Archana doing dumbbell curls" loading="lazy"></div><h3>Weight Loss &amp; General Fitness</h3><p>Personalised guidance for sustainable weight management and everyday fitness.</p></article>
+    <article class="card"><span class="num">02</span><div class="shot"><img src="images/prenatal.jpg" alt="Sample image for prenatal and postnatal fitness" loading="lazy"><span class="sample">Sample image</span></div><h3>Prenatal &amp; Postnatal Fitness</h3><p>Exercise coaching during and after pregnancy. Prenatal training needs your doctor’s clearance.</p></article>
+    <article class="card"><span class="num">03</span><div class="shot"><img src="images/strength.jpg" alt="Archana holding a squat with a dumbbell" loading="lazy"></div><h3>Women’s Strength Training · 35+</h3><p>Build strength, mobility and confidence. Also suited to women managing weight gain.</p></article>
+    <article class="card"><span class="num">04</span><div class="shot"><img src="images/senior.jpg" alt="Sample image for senior citizen fitness" loading="lazy"><span class="sample">Sample image</span></div><h3>Senior Citizen Fitness · 60+</h3><p>Improve strength, mobility and everyday fitness.</p></article>
+  </div>
+</section>
+
+<section>
+  <h2>Why choose Archana?</h2>
+  <div class="grid three">
+    <article class="card"><h3>Personalised approach</h3><p>Guidance designed around your goals and lifestyle.</p></article>
+    <article class="card"><h3>Goal assessment</h3><p>Understand where you are now and where you want to be.</p></article>
+    <article class="card"><h3>Structured workouts</h3><p>A routine suited to your needs.</p></article>
+    <article class="card"><h3>Progress tracking</h3><p>A progress check every month.</p></article>
+    <article class="card"><h3>Online &amp; offline</h3><p>Choose what is convenient for you.</p></article>
+    <article class="card"><h3>Continuous support</h3><p>Guidance throughout your journey.</p></article>
+  </div>
+</section>
+
+<section class="soft">
+  <h2>Your coaching journey</h2>
+  <ol class="journey">
+    <li><b>1. Consultation · ₹499</b>A 15-minute diet consultation. Free for groups of 5–10.</li>
+    <li><b>2. First session assessment</b>Your current fitness level and needs.</li>
+    <li><b>3. Personalised diet plan</b>Built around your goals.</li>
+    <li><b>4. Monthly progress check</b>Every month, to keep improving.</li>
+  </ol>
+</section>
+
+<section id="videos">
+  <h2>Training videos</h2>
+  <div class="videos narrow">
+    <a href="https://www.instagram.com/archana.fitnesscoach/" target="_blank" rel="noopener"><img src="images/video-1.jpg" alt="Watch dumbbell training on Instagram" loading="lazy"><span>▶ Instagram</span></a>
+    <a href="https://www.instagram.com/archana.fitnesscoach/" target="_blank" rel="noopener"><img src="images/video-2.jpg" alt="Watch more training on Instagram" loading="lazy"><span>▶ Instagram</span></a>
+    <a href="https://www.instagram.com/archana.fitnesscoach/" target="_blank" rel="noopener"><img src="images/video-3.jpg" alt="Watch cardio training on Instagram" loading="lazy"><span>▶ Instagram</span></a>
+  </div>
+</section>
+
+<section class="soft">
+  <h2>Client testimonials</h2>
+  <!-- Replace each slot with <video class="slot" controls preload="metadata" src="videos/testimonial-1.mp4"></video> -->
+  <div class="videos narrow">
+    <div class="slot">Testimonial video 1<br>coming soon</div>
+    <div class="slot">Testimonial video 2<br>coming soon</div>
+    <div class="slot">Testimonial video 3<br>coming soon</div>
+  </div>
+</section>
+
+<section>
+  <h2>Client reviews</h2>
+  <!-- Replace the sample text with real reviews and names before this version goes to the public -->
+  <div class="swipe reviews" id="reviews" tabindex="0">
+    <blockquote class="review">Sample review 1. A client’s own words will appear here.<b>Client name</b></blockquote>
+    <blockquote class="review">Sample review 2. A client’s own words will appear here.<b>Client name</b></blockquote>
+    <blockquote class="review">Sample review 3. A client’s own words will appear here.<b>Client name</b></blockquote>
+    <blockquote class="review">Sample review 4. A client’s own words will appear here.<b>Client name</b></blockquote>
+    <blockquote class="review">Sample review 5. A client’s own words will appear here.<b>Client name</b></blockquote>
+  </div>
+  <div class="arrows" data-for="reviews"><button type="button" data-d="-1" aria-label="Previous review">‹</button><button type="button" data-d="1" aria-label="Next review">›</button></div>
+</section>
+
+<section class="soft" id="pricing">
+  <h2>Pricing &amp; plans</h2>
+  <div class="grid">
+    <article class="card"><h3>Online Group Session</h3><p class="fee">₹1,999<small> / month</small></p><ul><li>Live workouts Tue, Thu, Sat</li><li>6:30–7:15 or 7:30–8:15 AM</li><li>Guided cardio on the other 3 days</li></ul><a class="btn" data-wa="I’m interested in the Online Group Session.">Enquire</a></article>
+    <article class="card"><h3>Online Personal Training · India</h3><p class="fee">₹9,000<small> / month</small></p><ul><li><b>24 sessions a month</b></li><li>12 live one-to-one video sessions</li><li>12 guided sessions you do on your own</li><li>Monthly progress check</li></ul><a class="btn" data-wa="I’m interested in Online Personal Training (India).">Enquire</a></article>
+    <article class="card"><h3>Online Personal Training · Abroad</h3><p class="fee">₹11,000<small> / month</small></p><ul><li>12 one-to-one sessions a month</li><li>Timing to suit your time zone</li><li>Monthly progress check</li></ul><a class="btn" data-wa="I’m interested in Online Personal Training (Abroad).">Enquire</a></article>
+    <article class="card"><h3>Offline Personal Training</h3><p class="fee">₹12,000–15,000<small> / month</small></p><ul><li>12 sessions a month at your home</li><li>Within 10–15 km of Perambur</li><li>Fee depends on location and distance</li></ul><a class="btn" data-wa="I’m interested in Offline Personal Training.">Enquire</a></article>
+  </div>
+</section>
+
+<section class="contact" id="contact">
+  <div>
+    <h2>Contact us</h2>
+    <p>Share a few details and send them to Archana on WhatsApp.</p>
+    <p class="tag">Consultation ₹499 · Free for groups of 5–10</p>
+  </div>
+  <form id="form" novalidate>
+    <label>Name<input id="n" autocomplete="name" required></label>
+    <label>Age<input id="age" inputmode="numeric" required></label>
+    <label>City / Country<input id="city" autocomplete="address-level2" required></label>
+    <label>Contact number<input id="p" type="tel" autocomplete="tel" required></label>
+    <label>Preferred session<select id="s"><option>Online Group Session</option><option>Online Personal Training · India</option><option>Online Personal Training · Abroad</option><option>Offline Personal Training</option><option>Postpartum Program for New Moms</option></select></label>
+    <label>Why do you want to train with Archana? (optional)<textarea id="why" rows="2"></textarea></label>
+    <button class="btn">Send on WhatsApp</button>
+    <p id="msg" role="status"></p>
+  </form>
+</section>
+</main>
+
+<footer>
+  <p><b>Archana Fitness</b> · Perambur, Chennai · <a href="tel:+919952852326">+91 99528 52326</a></p>
+  <p><a data-wa="I have an enquiry.">WhatsApp</a><a href="https://www.instagram.com/archana.fitnesscoach/" target="_blank" rel="noopener">Instagram</a><a href="https://www.facebook.com/archana.archu.952827" target="_blank" rel="noopener">Facebook</a></p>
+  <p>© 2026 Archana Fitness</p>
+</footer>
+<a class="btn wa" data-wa="I have an enquiry.">WhatsApp</a>
+
+<!-- Colour chooser for review only: delete once a theme is picked -->
+<div class="themes" role="group" aria-label="Preview colour">Colour
+  <button type="button" data-t="magenta" style="background:#b0127a" aria-label="Magenta" aria-pressed="true"></button>
+  <button type="button" data-t="rose" style="background:#c2185b" aria-label="Rose pink" aria-pressed="false"></button>
+  <button type="button" data-t="purple" style="background:#6f35a5" aria-label="Purple" aria-pressed="false"></button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const wa = text => 'https://wa.me/919952852326?text=' + encodeURIComponent(text);
+document.querySelectorAll('[data-wa]').forEach(a => Object.assign(a, { href: wa('Hi Archana, ' + a.dataset.wa), target: '_blank', rel: 'noopener' }));
+
+// Arrow buttons for the swipe rows; wraps round at either end
+document.querySelectorAll('.arrows').forEach(box => {
+  const row = $(box.dataset.for);
+  box.addEventListener('click', e => {
+    const d = Number(e.target.dataset.d);
+    if (!d) return;
+    const step = row.children[0].offsetWidth + 16, end = row.scrollWidth - row.clientWidth;
+    const next = row.scrollLeft + d * step;
+    const left = d > 0 && row.scrollLeft >= end - 4 ? 0 : d < 0 && row.scrollLeft <= 4 ? end : next;
+    row.scrollTo({ left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+});
+
+const swatches = document.querySelectorAll('[data-t]');
+const theme = t => {
+  document.documentElement.dataset.theme = t;
+  swatches.forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
+};
+swatches.forEach(b => b.addEventListener('click', () => theme(b.dataset.t)));
+const asked = new URLSearchParams(location.search).get('theme');
+if (asked) theme(asked);
+
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const val = id => $(id).value.trim();
+  const age = Number(val('age')), digits = val('p').replace(/\D/g, '').length;
+  const checks = [
+    ['n', val('n'), 'Please enter your name.'],
+    ['age', Number.isInteger(age) && age >= 10 && age <= 100, 'Please enter your age.'],
+    ['city', val('city'), 'Please enter your city.'],
+    ['p', /^\+?[\d\s()-]+$/.test(val('p')) && digits >= 8 && digits <= 15, 'Please enter a valid contact number.'],
+  ];
+  checks.forEach(([id, ok]) => $(id).setAttribute('aria-invalid', !ok));
+  const bad = checks.find(([, ok]) => !ok);
+  if (bad) {
+    $('msg').textContent = bad[2];
+    $(bad[0]).focus();
+    return;
+  }
+  $('msg').textContent = 'WhatsApp will open. Press Send there.';
+  const url = wa(`Hi Archana, I’d like to know more.\nName: ${val('n')}\nAge: ${age}\nCity: ${val('city')}\nContact Number: ${val('p')}\nPreferred Session: ${$('s').value}` + (val('why') ? `\nWhy Archana: ${val('why')}` : ''));
+  const tab = window.open(url, '_blank');
+  if (tab) tab.opener = null; else location.href = url;
+});
+</script>
+</body>
+</html>
