@@ -83,7 +83,7 @@ nav a:hover{color:var(--brand)}
 @media(max-width:700px){.why{grid-template-columns:1fr 1fr;gap:22px 16px}}
 
 .journey{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:18px;counter-reset:step}
-.journey li{counter-increment:step;background:var(--bg);border-radius:18px;padding:20px;text-align:center;font-size:14px;color:var(--muted)}
+.journey li{counter-increment:step;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:20px;text-align:center;font-size:14px;color:var(--muted)}
 .journey li::before{content:counter(step);display:grid;place-content:center;width:34px;height:34px;margin:0 auto 10px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800}
 .journey b{display:block;font-size:16px;color:var(--ink);margin-bottom:4px}
 @media(max-width:760px){.journey{grid-template-columns:1fr 1fr;gap:12px}.journey li{padding:16px 12px}}
@@ -203,7 +203,16 @@ footer :focus-visible{outline-color:#fff}
   </div>
 </section>
 
-<section class="soft">
+<section class="soft" id="videos">
+  <h2>Training videos</h2>
+  <div class="videos">
+    <a href="https://www.instagram.com/archana.fitnesscoach/" target="_blank" rel="noopener"><img src="images/video-1.jpg" alt="Watch dumbbell training on Instagram" loading="lazy"><span class="play" aria-hidden="true"></span></a>
+    <a href="https://www.instagram.com/archana.fitnesscoach/" target="_blank" rel="noopener"><img src="images/video-2.jpg" alt="Watch more training on Instagram" loading="lazy"><span class="play" aria-hidden="true"></span></a>
+    <a href="https://www.instagram.com/archana.fitnesscoach/" target="_blank" rel="noopener"><img src="images/video-3.jpg" alt="Watch cardio training on Instagram" loading="lazy"><span class="play" aria-hidden="true"></span></a>
+  </div>
+</section>
+
+<section>
   <h2>Your coaching journey</h2>
   <ol class="journey">
     <li><b>Consultation · ₹499</b>15 minutes on your diet. Free for groups of 5–10.</li>
@@ -211,15 +220,6 @@ footer :focus-visible{outline-color:#fff}
     <li><b>Personalised diet plan</b>Built around your goals.</li>
     <li><b>Monthly check</b>Your progress, every month.</li>
   </ol>
-</section>
-
-<section id="videos">
-  <h2>Training videos</h2>
-  <div class="videos">
-    <a href="https://www.instagram.com/archana.fitnesscoach/" target="_blank" rel="noopener"><img src="images/video-1.jpg" alt="Watch dumbbell training on Instagram" loading="lazy"><span class="play" aria-hidden="true"></span></a>
-    <a href="https://www.instagram.com/archana.fitnesscoach/" target="_blank" rel="noopener"><img src="images/video-2.jpg" alt="Watch more training on Instagram" loading="lazy"><span class="play" aria-hidden="true"></span></a>
-    <a href="https://www.instagram.com/archana.fitnesscoach/" target="_blank" rel="noopener"><img src="images/video-3.jpg" alt="Watch cardio training on Instagram" loading="lazy"><span class="play" aria-hidden="true"></span></a>
-  </div>
 </section>
 
 <section class="soft">
@@ -283,18 +283,27 @@ const $ = id => document.getElementById(id);
 const wa = text => 'https://wa.me/919952852326?text=' + encodeURIComponent(text);
 document.querySelectorAll('[data-wa]').forEach(a => Object.assign(a, { href: wa('Hi Archana, ' + a.dataset.wa), target: '_blank', rel: 'noopener' }));
 
-// Arrow buttons for the swipe rows; wraps round at either end
-document.querySelectorAll('.arrows').forEach(box => {
-  const row = $(box.dataset.for);
-  box.addEventListener('click', e => {
-    const d = Number(e.target.dataset.d);
-    if (!d) return;
-    const step = row.children[0].offsetWidth + 16, end = row.scrollWidth - row.clientWidth;
-    const next = row.scrollLeft + d * step;
-    const left = d > 0 && row.scrollLeft >= end - 4 ? 0 : d < 0 && row.scrollLeft <= 4 ? end : next;
-    row.scrollTo({ left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  });
-});
+// Moves a swipe row one card left or right; wraps round at either end
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function move(row, d) {
+  const step = row.children[0].offsetWidth + 16, end = row.scrollWidth - row.clientWidth;
+  const next = row.scrollLeft + d * step;
+  const left = d > 0 && row.scrollLeft >= end - 4 ? 0 : d < 0 && row.scrollLeft <= 4 ? end : next;
+  row.scrollTo({ left, behavior: calm.matches ? 'auto' : 'smooth' });
+}
+document.querySelectorAll('.arrows').forEach(box => box.addEventListener('click', e => {
+  const d = Number(e.target.dataset.d);
+  if (d) move($(box.dataset.for), d);
+}));
+
+// Reviews move right to left on their own, and wait while someone is reading or swiping them
+const reviews = $('reviews'), area = reviews.parentElement;
+let waitUntil = 0;
+['pointerdown', 'touchmove', 'wheel'].forEach(type => area.addEventListener(type, () => { waitUntil = Date.now() + 8000; }, { passive: true }));
+setInterval(() => {
+  const hovered = matchMedia('(hover: hover)').matches && area.matches(':hover');
+  if (!calm.matches && !hovered && !area.querySelector(':focus-visible') && Date.now() > waitUntil) move(reviews, 1);
+}, 4000);
 
 const asked = new URLSearchParams(location.search).get('theme');
 if (asked) document.documentElement.dataset.theme = asked;
