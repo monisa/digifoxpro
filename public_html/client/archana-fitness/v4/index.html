@@ -156,7 +156,7 @@ footer :focus-visible{outline-color:#fff}
         <p>Postpartum exercise coaching for new moms.</p>
         <a class="btn" data-wa="I’m interested in the postpartum program for new moms.">Ask about postpartum</a>
       </div>
-      <div class="shot"><img src="images/sample-prenatal.svg" alt="Illustration of a coach guiding a mother through exercise" loading="lazy"></div>
+      <div class="shot"><img src="images/sample-prenatal.svg" alt="Illustration of a coach guiding a mother through exercise"></div>
     </div>
     <div class="slide">
       <div>
@@ -164,7 +164,7 @@ footer :focus-visible{outline-color:#fff}
         <p>Strength and mobility training for women.</p>
         <a class="btn" data-wa="I’m interested in training for women aged 45–60.">Ask about 45–60</a>
       </div>
-      <div class="shot"><img src="images/sample-senior.svg" alt="Illustration of a coach training an older woman" loading="lazy"></div>
+      <div class="shot"><img src="images/sample-senior.svg" alt="Illustration of a coach training an older woman"></div>
     </div>
   </div>
   <div class="arrows" data-for="banner"><button type="button" data-d="-1" aria-label="Previous slide">‹</button><button type="button" data-d="1" aria-label="Next slide">›</button></div>
@@ -296,14 +296,16 @@ document.querySelectorAll('.arrows').forEach(box => box.addEventListener('click'
   if (d) move($(box.dataset.for), d);
 }));
 
-// Reviews move right to left on their own, and wait while someone is reading or swiping them
-const reviews = $('reviews'), area = reviews.parentElement;
-let waitUntil = 0;
-['pointerdown', 'touchmove', 'wheel'].forEach(type => area.addEventListener(type, () => { waitUntil = Date.now() + 8000; }, { passive: true }));
-setInterval(() => {
-  const hovered = matchMedia('(hover: hover)').matches && area.matches(':hover');
-  if (!calm.matches && !hovered && !area.querySelector(':focus-visible') && Date.now() > waitUntil) move(reviews, 1);
-}, 4000);
+// The banner and the reviews move right to left on their own, and wait while someone is reading or swiping them
+[['banner', 5000], ['reviews', 4000]].forEach(([id, every]) => {
+  const row = $(id), area = row.parentElement;
+  let waitUntil = 0;
+  ['pointerdown', 'touchmove', 'wheel'].forEach(type => area.addEventListener(type, () => { waitUntil = Date.now() + 8000; }, { passive: true }));
+  setInterval(() => {
+    const hovered = matchMedia('(hover: hover)').matches && area.matches(':hover');
+    if (!calm.matches && !hovered && !area.querySelector(':focus-visible') && Date.now() > waitUntil) move(row, 1);
+  }, every);
+});
 
 const asked = new URLSearchParams(location.search).get('theme');
 if (asked) document.documentElement.dataset.theme = asked;
